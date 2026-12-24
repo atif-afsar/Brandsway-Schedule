@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SentLink } from "./approvals";
 import { PLATFORMS, type Platform } from "./clients";
 import { POST_TYPES, type PostType } from "./cycles";
 import { addDays, isDate } from "./dates";
@@ -30,6 +31,8 @@ export type PostDetail = PostRow & {
   driveFolder: string | null;
   version: VersionView | null;
   versions: VersionView[];
+  /** Approval links that include this post. Managers only. */
+  links: SentLink[];
   comments: { id: string; who: string; fromClient: boolean; body: string; at: string }[];
   history: { id: string; who: string; action: string; old: Record<string, unknown> | null; new: Record<string, unknown> | null; at: string }[];
 };
@@ -54,7 +57,7 @@ const STEPS: Record<PostStatus, { creator?: Step; manager: Step[] }> = {
   in_progress: { creator: { to: "internal_review", label: "Ready" }, manager: [{ to: "internal_review", label: "Ready" }] },
   internal_review: {
     manager: [
-      { to: "sent_to_client", label: "Mark as sent" },
+      { to: "sent_to_client", label: "Send to client" },
       { to: "changes_needed", label: "Changes needed" },
     ],
   },

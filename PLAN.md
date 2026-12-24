@@ -130,10 +130,10 @@ This replaces Supabase from PRD section 13. Supabase can be self-hosted, but it 
 - Link expiry, revoking, rate limit and version check
 
 **Done when**
-- [ ] A client can approve or request changes from a phone, without a login
-- [ ] A link shows only its own posts, and never prices, internal comments or other clients
-- [ ] Expired, revoked, already answered and outdated links each show a clear message
-- [ ] Opening a link never approves anything by itself (WhatsApp opens links to build previews)
+- [x] A client can approve or request changes from a phone, without a login
+- [x] A link shows only its own posts, and never prices, internal comments or other clients
+- [x] Expired, revoked, already answered and outdated links each show a clear message
+- [x] Opening a link never approves anything by itself (WhatsApp opens links to build previews)
 
 ### Phase 7: Import and alerts
 **Build**

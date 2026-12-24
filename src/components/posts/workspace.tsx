@@ -192,7 +192,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
         <BoardView {...common} />
       )}
 
-      {view === "table" && chosen.size > 0 && <BulkBar ids={[...chosen]} people={people} now={now} onClear={() => setSelected(new Set())} />}
+      {view === "table" && chosen.size > 0 && <BulkBar chosen={shown.filter((post) => chosen.has(post.id))} people={people} now={now} onClear={() => setSelected(new Set())} />}
       {adding && (
         <NewPost
           clients={clients}

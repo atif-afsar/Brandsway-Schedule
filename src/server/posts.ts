@@ -136,6 +136,13 @@ export async function getPost(member: Member, id: string): Promise<PostDetail | 
        from post_comments m left join profiles a on a.id = m.author_id where m.post_id = $1 order by m.created_at, m.id`,
       [id],
     );
+    // The database returns none of these to creators.
+    const links = await db<{ id: string; who: string; created_at: Date; expires_at: Date; revoked: boolean }>(
+      `select l.id, a.full_name as who, l.created_at, l.expires_at, l.revoked_at is not null as revoked
+       from approval_link_posts i join approval_links l on l.id = i.link_id join profiles a on a.id = l.created_by
+       where i.post_id = $1 and (l.sent_at is not null or l.revoked_at is null) order by l.created_at desc limit 5`,
+      [id],
+    );
     const history = await db<{ id: string; who: string; action: string; old: Record<string, unknown> | null; new: Record<string, unknown> | null; created_at: Date }>(
       `select id, actor_label as who, action, old_value as old, new_value as new, created_at
        from activity_log where entity_type = 'post' and entity_id = $1 order by created_at desc, id limit 200`,
@@ -149,6 +156,7 @@ export async function getPost(member: Member, id: string): Promise<PostDetail | 
       driveFolder: more.drive_folder_url,
       version: versions.find((v) => v.id === more.current_version_id) ?? null,
       versions,
+      links: links.map((l) => ({ id: l.id, by: l.who, at: l.created_at.toISOString(), expires: l.expires_at.toISOString(), revoked: l.revoked })),
       comments: comments.map((c) => ({ id: c.id, who: c.who, fromClient: c.from_client, body: c.body, at: c.created_at.toISOString() })),
       history: history.map((h) => ({ id: h.id, who: h.who, action: h.action, old: h.old, new: h.new, at: h.created_at.toISOString() })),
     };

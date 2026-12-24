@@ -42,6 +42,10 @@ function describe({ action, old, new: next }: Entry): { title: string; lines: st
           key === "caption" ? "Caption changed" : `${FIELDS[key] ?? key}: ${show(key, old?.[key])} → ${show(key, next?.[key])}`,
         ),
       };
+    case "link_sent":
+      return { title: "sent a new approval link", lines: [] };
+    case "link_revoked":
+      return { title: "turned off an approval link", lines: [] };
     case "creative_updated":
       return { title: next?.part === "preview" ? "added a preview" : "changed the Drive link", lines: next?.version ? [`Version ${next.version}`] : [] };
     default:

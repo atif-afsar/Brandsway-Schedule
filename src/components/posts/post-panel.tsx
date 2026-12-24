@@ -17,6 +17,7 @@ import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { PostHistory } from "./history";
 import { DateButton, Flag, StatusMenu } from "./parts";
+import { SendDialog } from "./send-dialog";
 import { usePosts } from "./use-posts";
 
 type Props = { id: string; initial?: PostDetail; manages: boolean; people: Person[]; now: string };
@@ -94,6 +95,8 @@ export function PostPanel({ id, initial, manages, people, now }: Props) {
   const [asking, setAsking] = useState<() => void>();
   const [busy, setBusy] = useState<"preview" | "caption" | "comment">();
   const [comment, setComment] = useState("");
+  const [sending, setSending] = useState(false);
+  const [openedAt] = useState(() => Date.now());
   const fileId = useId();
   const turn = useRef(0);
 
@@ -203,6 +206,11 @@ export function PostPanel({ id, initial, manages, people, now }: Props) {
               {step.label}
             </Button>
           ))}
+          {manages && post.status === "sent_to_client" && (
+            <Button look="quiet" className="max-sm:w-full" onClick={() => setSending(true)}>
+              Send again
+            </Button>
+          )}
         </div>
       )}
 
@@ -254,6 +262,31 @@ export function PostPanel({ id, initial, manages, people, now }: Props) {
           </>
         )}
       </Section>
+
+      {manages && detail.links.length > 0 && (
+        <Section title="Client approval">
+          <ul className="space-y-3">
+            {detail.links.map((link) => {
+              const works = !link.revoked && Date.parse(link.expires) > openedAt;
+              return (
+                <li key={link.id} className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 leading-snug">
+                    <span className="block font-medium">Link by {link.by}</span>
+                    <span className="block text-sm text-ink-faint">
+                      {formatMoment(link.at)}. {link.revoked ? "Turned off" : `${works ? "Works until" : "Expired"} ${formatMoment(link.expires)}`}
+                    </span>
+                  </p>
+                  {works && (
+                    <Button look="plain" onClick={() => save(undefined, () => api("POST", `/api/approvals/${link.id}/revoke`), "Link turned off")}>
+                      Turn off
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      )}
 
       <Section title="Caption">
         {locked ? (
@@ -469,6 +502,7 @@ export function PostPanel({ id, initial, manages, people, now }: Props) {
         </Section>
       )}
       {dialog}
+      {sending && <SendDialog ids={[id]} onClose={() => setSending(false)} />}
       {asking && (
         <Dialog
           open

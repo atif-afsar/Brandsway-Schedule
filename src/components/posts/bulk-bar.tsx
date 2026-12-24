@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleDot, UserRound, X } from "lucide-react";
+import { CalendarDays, CircleDot, MessageCircle, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { announceChange } from "@/components/app/live";
@@ -10,17 +10,21 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { api, messageOf } from "@/lib/api";
-import type { BulkChange, Person } from "@/lib/posts";
+import type { BulkChange, Person, PostRow } from "@/lib/posts";
 import { POST_STATUSES } from "@/lib/status";
 import { MoveDialog } from "./move-dialog";
+import { SendDialog } from "./send-dialog";
 
-type Props = { ids: string[]; people: Person[]; now: string; onClear: () => void };
+type Props = { chosen: PostRow[]; people: Person[]; now: string; onClear: () => void };
 
 /** Appears while posts are selected. Everything it does applies to all of them, or to none. */
-export function BulkBar({ ids, people, now, onClear }: Props) {
-  const [asking, setAsking] = useState<"date" | "comment">();
+export function BulkBar({ chosen, people, now, onClear }: Props) {
+  const [asking, setAsking] = useState<"date" | "comment" | "send">();
   const [busy, setBusy] = useState(false);
+  const ids = chosen.map((post) => post.id);
   const count = ids.length;
+  // One link can hold many posts, but only for one client.
+  const canSend = chosen.every((post) => post.clientId === chosen[0].clientId && ["internal_review", "sent_to_client"].includes(post.status));
 
   async function apply(change: BulkChange) {
     setAsking(undefined);
@@ -40,8 +44,13 @@ export function BulkBar({ ids, people, now, onClear }: Props) {
     <div
       role="region"
       aria-label="Selected posts"
-      className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl animate-rise items-center gap-1 rounded-2xl bg-ink p-1.5 pl-4 text-white shadow-pop lg:bottom-6 [&_button]:text-white [&_button:hover]:bg-white/15"
+      className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl animate-rise flex-wrap items-center gap-1 rounded-2xl bg-ink p-1.5 pl-4 text-white shadow-pop lg:bottom-6 [&_button]:text-white [&_button:hover]:bg-white/15"
     >
+      {canSend && (
+        <Button className="mb-1 -ml-2.5 w-[calc(100%+0.625rem)] bg-white/15 hover:bg-white/25" disabled={busy} onClick={() => setAsking("send")}>
+          <MessageCircle aria-hidden /> Send to {chosen[0].clientName}
+        </Button>
+      )}
       <p role="status" className="mr-auto font-semibold whitespace-nowrap">
         {count}
         <span className="max-sm:sr-only"> selected</span>
@@ -81,6 +90,7 @@ export function BulkBar({ ids, people, now, onClear }: Props) {
       <Button look="quiet" size="icon" aria-label="Clear selection" onClick={onClear}>
         <X aria-hidden />
       </Button>
+      {asking === "send" && <SendDialog ids={ids} onClose={() => setAsking(undefined)} onDone={onClear} onByHand={() => void apply({ status: "sent_to_client" })} />}
       {asking === "comment" && (
         <MoveDialog
           to="changes_needed"

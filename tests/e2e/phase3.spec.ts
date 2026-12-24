@@ -104,7 +104,8 @@ test("a post goes from idea to posted, and everyone sees it live", async ({ page
 
   // The table and board: one tap for each step.
   const step = (name: string) => page.getByRole("button", { name: `${name}: ${topic}` }).filter({ visible: true });
-  await step("Mark as sent").click();
+  await step("Send to client").click();
+  await page.getByRole("button", { name: /Mark as sent/ }).click();
   await expect(step("Approved")).toBeVisible();
   await page.goto(`/clients/${clientId}?view=board`);
   await checkLayout(page);
@@ -141,7 +142,8 @@ test("a post goes from idea to posted, and everyone sees it live", async ({ page
   await creator.context().close();
 
   const panel = page.getByRole("dialog");
-  await panel.getByRole("button", { name: "Mark as sent" }).click();
+  await panel.getByRole("button", { name: "Send to client" }).click();
+  await page.getByRole("button", { name: /Mark as sent/ }).click();
   await panel.getByRole("button", { name: "Approved", exact: true }).click();
   await panel.getByRole("button", { name: "Mark as posted" }).click();
   await page.getByLabel("Link to the live post").fill("https://www.instagram.com/p/demo");

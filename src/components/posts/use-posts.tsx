@@ -8,6 +8,7 @@ import type { PostChange, PostRow } from "@/lib/posts";
 import type { PostStatus } from "@/lib/status";
 import { text } from "@/lib/text";
 import { MoveDialog } from "./move-dialog";
+import { SendDialog } from "./send-dialog";
 
 export type PostActions = {
   /** Saves fields straight away and shows the result before the server answers. */
@@ -23,7 +24,7 @@ export function usePosts(server: PostRow[]): { posts: PostRow[]; actions: PostAc
     setLast(server);
     setPosts(server);
   }
-  const [asking, setAsking] = useState<{ post: PostRow; to: "changes_needed" | "posted" }>();
+  const [asking, setAsking] = useState<{ post: PostRow; to: "changes_needed" | "posted" | "sent_to_client" }>();
 
   // The newest saved copy of each post, so quick edits in a row do not trip over each other.
   const saved = useRef(new Map<string, PostRow>());
@@ -70,11 +71,19 @@ export function usePosts(server: PostRow[]): { posts: PostRow[]; actions: PostAc
       change: (post, change, shown = {}) =>
         void send(post, shown, (newest) => api("PATCH", `/api/posts/${post.id}`, { change, seen: newest.seen })),
       move: (post, to) => {
-        if (to === "changes_needed" || to === "posted") setAsking({ post, to });
+        // Any other status moved to "Sent to client" is a correction, so nothing is sent.
+        if (to === "sent_to_client" && post.status === "internal_review") setAsking({ post, to });
+        else if (to === "changes_needed" || to === "posted") setAsking({ post, to });
         else void setStatus(post, to);
       },
     },
-    dialog: asking && (
+    dialog: asking && (asking.to === "sent_to_client" ? (
+      <SendDialog
+        ids={[asking.post.id]}
+        onClose={() => setAsking(undefined)}
+        onByHand={() => void setStatus(asking.post, "sent_to_client")}
+      />
+    ) : (
       <MoveDialog
         to={asking.to}
         count={1}
@@ -85,6 +94,6 @@ export function usePosts(server: PostRow[]): { posts: PostRow[]; actions: PostAc
           void setStatus(asking.post, asking.to, extra);
         }}
       />
-    ),
+    )),
   };
 }
