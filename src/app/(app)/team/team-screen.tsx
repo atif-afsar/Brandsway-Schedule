@@ -106,7 +106,7 @@ export function TeamScreen({ team, me }: { team: TeamMember[]; me: string }) {
               onClick={() => setView(key)}
               className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 font-medium text-ink-soft transition-colors hover:bg-ink/6 aria-pressed:bg-ink aria-pressed:text-white"
             >
-              {VIEWS[key]} <span className="tabular-nums opacity-75">{count(key)}</span>
+              {VIEWS[key]} <span className="tabular-nums opacity-85">{count(key)}</span>
             </button>
           ))}
         </div>
@@ -139,7 +139,7 @@ export function TeamScreen({ team, me }: { team: TeamMember[]; me: string }) {
                 key={person.id}
                 className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3.5 gap-y-2 py-3.5 pr-2 pl-4 lg:grid-cols-[auto_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.1fr)_auto] lg:gap-x-5 lg:pr-3 lg:pl-5"
               >
-                <Avatar name={person.fullName} className={cn(!person.isActive && "opacity-60 grayscale")} />
+                <Avatar name={person.fullName} className={cn(!person.isActive && "bg-ground text-ink-soft")} />
                 <div className="min-w-0 leading-snug">
                   <p className="truncate font-semibold">
                     {person.fullName}

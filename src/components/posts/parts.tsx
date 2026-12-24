@@ -101,7 +101,7 @@ export function DateButton({ value, label, empty = "Add date", min, before, onPi
       <button
         type="button"
         onClick={() => input.current?.showPicker()}
-        aria-label={`${label}: ${value ? dayName(value) : "not set"}. Change`}
+        aria-label={`${label}: ${value ? dayName(value) : empty}. Change`}
         className={cn("min-h-11 rounded-lg px-2 text-left font-medium whitespace-nowrap hover:bg-ground", !value && "font-normal text-ink-faint", className)}
       >
         {value ? dayName(value) : empty}

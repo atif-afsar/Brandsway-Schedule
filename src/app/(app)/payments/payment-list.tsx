@@ -112,7 +112,7 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
               className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 font-medium text-ink-soft hover:bg-ink/6 aria-pressed:bg-ink aria-pressed:text-white"
             >
               {key === "all" ? "All" : text.payStatus[key]}
-              <span className="tabular-nums opacity-75">{key === "all" ? scope.length : withState.filter((row) => row.status === key).length}</span>
+              <span className="tabular-nums opacity-85">{key === "all" ? scope.length : withState.filter((row) => row.status === key).length}</span>
             </button>
           ))}
         </div>

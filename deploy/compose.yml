@@ -1,0 +1,67 @@
+name: brandsway-schedule
+
+services:
+  app:
+    image: brandsway-schedule:${RELEASE:?}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db: { condition: service_healthy }
+    # Only this server can reach the port. Nginx adds HTTPS and passes visitors on.
+    ports: ["127.0.0.1:8098:3000"]
+    networks: [web, data]
+    environment: &settings
+      APP_URL: ${APP_URL:?}
+      DATABASE_URL: postgres://brandsway_app:${APP_DB_PASSWORD:?}@db:5432/brandsway
+      UPLOADS_DIR: /uploads
+    volumes: ["./uploads:/uploads"]
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    cpus: 1
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+
+  # Database updates and first setup. Runs only when asked, and is the only part with full database rights.
+  setup:
+    image: brandsway-schedule:${RELEASE:?}
+    profiles: [setup]
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [data]
+    environment:
+      <<: *settings
+      ADMIN_DATABASE_URL: postgres://postgres:${DB_PASSWORD:?}@db:5432/brandsway
+    command: ["node", "setup/migrate.mjs"]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    networks: [data]
+    environment:
+      POSTGRES_DB: brandsway
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=icu --icu-locale=en-IN
+    volumes: ["database:/var/lib/postgresql/data"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d brandsway"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  web:
+  # No way in or out of this network, so the database cannot be reached from the internet.
+  data: { internal: true }
+
+volumes:
+  database:

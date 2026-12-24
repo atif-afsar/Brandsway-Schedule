@@ -148,7 +148,8 @@ export function Shell({ member, unread, drawn, children }: { member: Member; unr
             </Link>
             <Menu
               trigger={
-                <button className="grid size-11 place-items-center rounded-full" aria-label={`Account menu for ${member.fullName}`}>
+                <button className="grid size-11 place-items-center rounded-full">
+                  <span className="sr-only">Account menu for {member.fullName}</span>
                   <Avatar name={member.fullName} className="size-9" />
                 </button>
               }

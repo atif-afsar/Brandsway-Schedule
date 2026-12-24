@@ -66,7 +66,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
               className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 font-medium text-ink-soft transition-colors hover:bg-ink/6 aria-pressed:bg-ink aria-pressed:text-white"
             >
               {key === "all" ? "All" : text.clientStatus[key]}
-              <span className="tabular-nums opacity-75">
+              <span className="tabular-nums opacity-85">
                 {key === "all" ? clients.length : clients.filter((client) => client.status === key).length}
               </span>
             </button>
