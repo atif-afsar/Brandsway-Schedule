@@ -23,6 +23,13 @@ const addButton = (
   </Button>
 );
 
+function monthEnd({ status, cycle }: ClientRow, now: string): string {
+  if (!cycle) return "";
+  if (cycle.end <= now) return status === "active" ? (cycle.decision === "renew" ? "Renewed" : "Renewal not decided") : `Ended ${endsIn(cycle.end, now)}`;
+  const word = { pending: "Ends", renew: "Renewed, ends", pause: "Pauses", stop: "Stops" }[cycle.decision];
+  return `${word} ${endsIn(cycle.end, now)}`;
+}
+
 export function ClientList({ clients, money, now }: { clients: ClientRow[]; money: boolean; now: string }) {
   const [view, setView] = useState<View>("all");
   const [search, setSearch] = useState("");
@@ -90,7 +97,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
         <ul className="divide-y divide-line">
           {shown.map((client) => {
             const { cycle } = client;
-            const soon = cycle && client.status === "active" && daysBetween(now, cycle.end) <= 7;
+            const soon = cycle && client.status === "active" && cycle.decision === "pending" && daysBetween(now, cycle.end) <= 7;
             return (
               <li key={client.id}>
                 <Link
@@ -114,7 +121,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
                           {shortDay(cycle.start)} to {shortDay(addDays(cycle.end, -1))}
                         </span>
                         <span className={cn("block text-[15px]", soon ? "font-semibold text-brand-deep" : "text-ink-faint")}>
-                          Renews {endsIn(cycle.end, now)}
+                          {monthEnd(client, now)}
                         </span>
                       </>
                     ) : (
@@ -146,6 +153,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
                           <span className="text-[15px] text-ink-faint"> a month</span>
                         </>
                       )}
+                      {!!client.due && <span className="block text-[15px] text-ink-soft tabular-nums">{formatMoney(client.due)} due</span>}
                     </span>
                   )}
                   <ChevronRight className="col-start-3 row-start-1 size-5 text-ink-faint lg:col-start-auto lg:row-start-auto" aria-hidden />

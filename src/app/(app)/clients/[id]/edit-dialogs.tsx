@@ -88,7 +88,7 @@ export function PackageDialog({ client, onClose }: Props) {
   return (
     <EditForm
       title="Edit package"
-      note="This applies from the next month. The current month keeps the package it started with."
+      note="This applies from the next month. The current month keeps the package it started with. If the next month is already prepared, it changes too."
       form={{ ...form, error: form.error ?? form.fields.form }}
       onClose={onClose}
     >

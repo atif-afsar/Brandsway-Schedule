@@ -1,7 +1,7 @@
 import type { ActivityEntry, PaymentMethod, Platform } from "@/lib/clients";
 import { POST_TYPES, type Package } from "@/lib/cycles";
 import { typeCount } from "@/components/clients/post-type";
-import { longDay } from "@/lib/dates";
+import { addDays, longDay } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { text } from "@/lib/text";
 
@@ -24,18 +24,27 @@ const FIELDS: Record<string, string> = {
   drive_folder_url: "Drive folder",
   price_paise: "Price",
   due_date: "Due date",
+  discount_paise: "Discount",
+  amount_paise: "Amount",
+  paid_on: "Received on",
+  method: "Paid by",
+  reference: "Reference",
+  note: "Note",
 };
 
 function show(field: string, value: unknown): string {
   if (value == null || value === "" || (Array.isArray(value) && !value.length)) return "not set";
-  if (field === "price_paise") return formatMoney(Number(value));
-  if (field === "due_date") return longDay(String(value));
+  if (field.endsWith("_paise")) return formatMoney(Number(value));
+  if (field === "method") return text.methods[value as PaymentMethod];
+  if (field === "due_date" || field === "paid_on") return longDay(String(value));
   if (field === "platforms") return (value as Platform[]).map((platform) => text.platforms[platform]).join(", ");
   return Array.isArray(value) ? value.join(", ") : String(value);
 }
 
 const packageText = (pack: Package) =>
   POST_TYPES.filter((type) => pack[type]).map((type) => typeCount(type, pack[type]!)).join(", ");
+
+const period = (value: ActivityEntry["new"]) => `${longDay(String(value?.start_date))} to ${longDay(addDays(String(value?.end_date), -1))}`;
 
 /** One plain sentence, plus the old and new value of anything that changed. */
 function describe({ action, old, new: next }: ActivityEntry): { title: string; lines: string[] } {
@@ -66,6 +75,34 @@ function describe({ action, old, new: next }: ActivityEntry): { title: string; l
           ? [`${formatMoney(Number(next.amount_paise))} by ${text.methods[next.method as PaymentMethod]} on ${longDay(String(next.paid_on))}`]
           : [],
       };
+    case "payment_updated":
+      return { title: "corrected a payment", lines: changes() };
+    case "payment_voided":
+      return { title: `voided a payment of ${show("amount_paise", old?.amount_paise)}`, lines: [String(next?.reason ?? "")] };
+    case "charge_updated":
+      return {
+        title: `changed the price for the month from ${longDay(String(next?.start_date))}`,
+        lines: ["price_paise", "discount_paise", "due_date"]
+          .filter((key) => old?.[key] !== next?.[key])
+          .map((key) => `${FIELDS[key]}: ${show(key, old?.[key])} → ${show(key, next?.[key])}`),
+      };
+    case "client_renewed":
+    case "renewal_edited":
+    case "client_resumed":
+      return {
+        title: { client_renewed: "renewed the client", renewal_edited: "changed the renewal", client_resumed: "started the client again" }[action],
+        lines: [period(next), packageText((next?.package ?? {}) as Package)],
+      };
+    case "client_paused":
+      return { title: "paused the client", lines: [`Last day: ${longDay(addDays(String(next?.end_date), -1))}`] };
+    case "client_stopped":
+      return { title: "stopped the client", lines: [`Last day: ${longDay(addDays(String(next?.end_date), -1))}`] };
+    case "month_prepared":
+      return { title: "prepared the next month", lines: [period(next)] };
+    case "month_started":
+      return { title: "started the month", lines: [period(next)] };
+    case "month_ended":
+      return { title: "closed the month", lines: [period(next)] };
     default:
       return { title: "made a change", lines: [] };
   }

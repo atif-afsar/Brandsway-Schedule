@@ -106,11 +106,11 @@ This replaces Supabase from PRD section 13. Supabase can be self-hosted, but it 
 - Daily job at 00:15 IST
 
 **Done when**
-- [ ] ₹20,000 price with ₹10,000 received shows Part paid before the due date and Overdue after it, with ₹10,000 due both times
-- [ ] A voided payment stops counting but stays in history
-- [ ] No price shows "Price not set", never "Paid"
-- [ ] Running the daily job twice creates only one draft cycle
-- [ ] No charge is created without a renewal decision
+- [x] ₹20,000 price with ₹10,000 received shows Part paid before the due date and Overdue after it, with ₹10,000 due both times
+- [x] A voided payment stops counting but stays in history
+- [x] No price shows "Price not set", never "Paid"
+- [x] Running the daily job twice creates only one draft cycle
+- [x] No charge is created without a renewal decision
 
 ### Phase 5: Owner dashboard
 **Build**
@@ -189,6 +189,8 @@ The PRD does not fully settle these. I will use the default unless you change it
 **Decided by the owner on 24 Dec 2026:** Owner and Manager are one role, shown as "Owner / Manager", with full access. "Social manager" stays as a separate, limited role that cannot see prices.
 
 **Chosen in Phase 2:** when a client is added part-way through a month, slots are placed from today, so none start out late.
+
+**Chosen in Phase 4:** a decision to pause or stop takes effect when the current month ends. The package and price entered when renewing become the client's usual ones. Work already started for a next month that is then cancelled moves to the last month as Cancelled, so nothing is lost.
 
 I will also use all eight defaults in PRD section 16.
 

@@ -1,6 +1,7 @@
 import { Client } from "pg";
 import { cycleEnd, spreadSlots, type Package } from "../src/lib/cycles";
 import { addDays, today } from "../src/lib/dates";
+import { runDaily } from "../src/server/daily";
 import { DEMO_PASSWORD, loadDemo } from "./demo-lib";
 import { assertLocal, env } from "./env";
 
@@ -9,6 +10,8 @@ const MORE: [name: string, pack: Package, startedDaysAgo: number, price: number 
   ["Corner Cafe", { post: 12, reel: 6, story: 8 }, 9, 25_000],
   ["Maple Dental Care", { post: 6, reel: 2, carousel: 2 }, 17, null],
   ["Northside Furniture", { post: 10, reel: 8, carousel: 4 }, 2, 1_25_000],
+  ["Riverside Salon", { post: 6, reel: 3 }, 20, 15_000],
+  ["Harbour Books", { post: 4 }, 20, 12_000],
 ];
 
 /** A few more clients at different points of their month, so the screens look real. */
@@ -31,6 +34,33 @@ async function addDemoClients(db: Client, owner: string) {
   }
 }
 
+/** Part payments, and clients at each point of month end. */
+async function addDemoMoney(db: Client, hr: string) {
+  const now = today();
+  const pay = (name: string, rupees: number, ago: number) =>
+    db.query(
+      `insert into payments (agency_id, cycle_id, amount_paise, paid_on, method, recorded_by)
+       select y.agency_id, y.id, $2, $3, 'upi', $4 from cycles y join clients c on c.id = y.client_id
+       where c.name = $1 and y.status = 'active'`,
+      [name, rupees * 100, addDays(now, -ago), hr],
+    );
+  await pay("Blue Lotus Yoga", 18_000, 20);
+  await pay("Corner Cafe", 10_000, 8);
+  await pay("Harbour Books", 5_000, 15);
+  // Months that have just ended: one waits for a decision and one was paused.
+  await db.query(
+    `update cycles set start_date = start_date - 12, end_date = end_date - 12
+     where client_id in (select id from clients where name in ('Riverside Salon', 'Harbour Books'))`,
+  );
+  await db.query(
+    `update posts set publish_date = publish_date - 12
+     where client_id in (select id from clients where name in ('Riverside Salon', 'Harbour Books'))`,
+  );
+  await db.query("update clients set billing_day = extract(day from (select end_date from cycles where client_id = clients.id)) where name in ('Riverside Salon', 'Harbour Books')");
+  await db.query("update cycles set renewal_decision = 'pause' where client_id = (select id from clients where name = 'Harbour Books')");
+  await runDaily((async (sql: string, params?: unknown[]) => (await db.query(sql, params)).rows) as never);
+}
+
 const TOPICS = [
   "Meet the team", "Weekend offer", "Behind the scenes", "Customer story", "Three quick tips", "New Year greeting",
   "Before and after", "Frequently asked questions", "How it is made", "Festive hours", "This month's favourite", "Myth or fact",
@@ -40,7 +70,8 @@ const TOPICS = [
 async function addDemoWork(db: Client, team: string[], reviewer: string) {
   const now = today();
   const { rows } = await db.query<{ id: string; publish_date: string }>(
-    "select id, publish_date::text from posts where topic is null order by publish_date, id",
+    `select p.id, p.publish_date::text from posts p join cycles y on y.id = p.cycle_id
+     where p.topic is null and y.status <> 'draft' order by p.publish_date, p.id`,
   );
   const past = ["posted", "posted", "posted", "posted", "posted", "posted", "approved", "in_progress"];
   const soon = ["approved", "sent_to_client", "internal_review", "changes_needed", "in_progress", "idea"];
@@ -76,6 +107,7 @@ async function main() {
   await db.connect();
   const { people } = await loadDemo(db);
   await addDemoClients(db, people.owner);
+  await addDemoMoney(db, people.hr);
   await addDemoWork(db, [people.creator, people.creator2, people.both], people.manager);
   await db.end();
   console.log(`Demo data loaded. Sign in as owner@, manager@, hr@ or creator@example.com with "${DEMO_PASSWORD}".`);

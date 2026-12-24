@@ -8,7 +8,7 @@ import type { ClientOption, Person, PostRow } from "@/lib/posts";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
-const CYCLE_STATUS = { draft: "Not started", active: "Current month", completed: "Finished" } as const;
+const CYCLE_STATUS = { draft: "Next month", active: "Current month", completed: "Finished" } as const;
 
 type Props = {
   client: ClientView;
@@ -47,7 +47,7 @@ export function ContentTab({ client, cycle, work, now }: Props) {
       )}
       <section className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-3xl border bg-surface p-5 sm:px-6">
         <div>
-          <p className="text-[15px] text-ink-faint">{CYCLE_STATUS[cycle.status]}</p>
+          <p className="text-[15px] text-ink-faint">{cycle.status === "draft" && cycle.start <= now ? "Not renewed yet" : CYCLE_STATUS[cycle.status]}</p>
           <h2 className="text-xl leading-snug font-bold">
             {shortDay(cycle.start)} to {longDay(addDays(cycle.end, -1))}
           </h2>

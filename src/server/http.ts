@@ -12,6 +12,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   NOT_FOUND: 404,
   STALE: 409,
   NEEDS_RECHECK: 409,
+  NEXT_MONTH_HAS_WORK: 409,
   LINK_EXPIRED: 410,
   TOO_MANY_ATTEMPTS: 429,
   UNKNOWN: 500,

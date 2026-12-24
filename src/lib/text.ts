@@ -1,5 +1,6 @@
 import type { ClientStatus, PaymentMethod, Platform } from "./clients";
 import type { PostType } from "./cycles";
+import type { PayStatus } from "./payments";
 import type { TaskSection } from "./posts";
 import type { PageKey, Role } from "./roles";
 import type { PostStatus } from "./status";
@@ -28,7 +29,6 @@ export const text = {
   /** Shown on pages that arrive in a later phase. Removed as each one is built. */
   upcoming: {
     dashboard: "Every client's content, approvals, month end and payments on one screen.",
-    payments: "What each client was charged, what they paid and what is still due.",
     import: "Bring in the existing content and payment sheets, with a preview before anything is saved.",
   } satisfies Partial<Record<PageKey, string>>,
 
@@ -54,6 +54,8 @@ export const text = {
   clientStatus: { active: "Active", paused: "Paused", inactive: "Inactive" } satisfies Record<ClientStatus, string>,
 
   methods: { upi: "UPI", bank: "Bank transfer", cash: "Cash", cheque: "Cheque", other: "Other" } satisfies Record<PaymentMethod, string>,
+
+  payStatus: { overdue: "Overdue", part: "Part paid", due: "Due", unset: "Price not set", paid: "Paid" } satisfies Record<PayStatus, string>,
 
   status: {
     idea: "Idea",
@@ -102,6 +104,11 @@ export const text = {
     NO_CYCLE: "This client has no active month, so there is nothing to price yet.",
     BAD_DUE_DATE: "Choose a due date within a year of the month's start.",
     PRICE_BELOW_DISCOUNT: "The price can't be less than the discount already given.",
+    CYCLE_OVERLAP: "Those dates overlap the month before. Start on or after its renewal date.",
+    NOT_RENEWED: "This month isn't renewed yet, so there is nothing to pay for.",
+    FUTURE_PAYMENT: "The payment date can't be in the future.",
+    NEXT_MONTH_PAID: "A payment is already recorded for the next month. Void it first.",
+    NEXT_MONTH_HAS_WORK: "Work has already started for the next month.",
     BAD_IMAGE: "That file isn't a photo we can read. Use a JPG, PNG or WebP up to 5 MB.",
     CHECK_FIELDS: "Check the highlighted fields.",
     UNKNOWN: "Something went wrong on our side. Try again.",

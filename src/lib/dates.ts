@@ -42,6 +42,6 @@ export const formatMoment = (value: string) => moment.format(new Date(value));
 /** "6 days (30 Dec)", counting from today. */
 export function endsIn(end: string, now = today()): string {
   const days = daysBetween(now, end);
-  const when = days > 1 ? `in ${days} days` : days === 1 ? "tomorrow" : days === 0 ? "today" : `${-days} days ago`;
+  const when = days > 1 ? `in ${days} days` : days === 1 ? "tomorrow" : days === 0 ? "today" : days === -1 ? "yesterday" : `${-days} days ago`;
   return `${when} (${shortDay(end)})`;
 }

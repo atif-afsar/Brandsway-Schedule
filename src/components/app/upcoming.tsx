@@ -4,7 +4,7 @@ import { requirePage } from "@/server/session";
 import { PageHeader } from "./page-header";
 
 type UpcomingPage = keyof typeof text.upcoming;
-const PHASE: Record<UpcomingPage, number> = { payments: 4, dashboard: 5, import: 7 };
+const PHASE: Record<UpcomingPage, number> = { dashboard: 5, import: 7 };
 
 /** Stands in for a screen that a later build phase delivers. Access rules already apply. */
 export async function Upcoming({ page }: { page: UpcomingPage & PageKey }) {

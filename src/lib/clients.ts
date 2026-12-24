@@ -10,7 +10,7 @@ export const PAYMENT_METHODS = ["upi", "bank", "cash", "cheque", "other"] as con
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-const optional = (max: number) =>
+export const optional = (max: number) =>
   z
     .string()
     .trim()
@@ -45,13 +45,13 @@ export const packageSchema = z
   .transform((pack) => Object.fromEntries(Object.entries(pack).filter(([, count]) => count)) as Package)
   .refine((pack) => packageTotal(pack) > 0, "Add at least one post");
 
-const date = z.string().refine(isDate, "Choose a date");
-const optionalAmount = z.string().trim().transform((value, context) => {
+export const date = z.string().refine(isDate, "Choose a date");
+export const optionalAmount = z.string().trim().transform((value, context) => {
   const paise = parseMoney(value);
   if (value && paise === null) context.addIssue({ code: "custom", message: "Enter an amount, like 20,000" });
   return paise;
 });
-const amount = optionalAmount.refine((paise) => paise !== null, "Enter an amount, like 20,000");
+export const amount = optionalAmount.refine((paise) => paise !== null, "Enter an amount, like 20,000");
 
 export const datesSchema = z.object({ startDate: date, endDate: date }).superRefine((value, context) => {
   const days = daysBetween(value.startDate, value.endDate);
@@ -86,7 +86,10 @@ export type ClientRow = {
   name: string;
   logo: string | null;
   status: ClientStatus;
-  cycle: { start: string; end: string; total: number; posted: number } | null;
+  /** The current month, or the last one when there is no current month. */
+  cycle: { start: string; end: string; status: CycleView["status"]; decision: CycleView["decision"]; total: number; posted: number } | null;
+  /** Unpaid money from every month. Undefined when this person may not see money. */
+  due?: number;
   /** Undefined when this person may not see money. Null when no price is set. */
   price?: number | null;
 };
@@ -96,6 +99,8 @@ export type CycleView = {
   start: string;
   end: string;
   status: "draft" | "active" | "completed";
+  /** What happens after this month. */
+  decision: "pending" | "renew" | "pause" | "stop";
   package: Package;
   counts: { type: (typeof POST_TYPES)[number]; status: string; posts: number }[];
 };
@@ -119,5 +124,7 @@ export type ClientView = Profile & {
   package: Package;
   cycles: CycleView[];
   billing?: { price: number | null; dueDate: string | null } | null;
+  /** The usual price and days to pay, used when renewing. */
+  terms?: { price: number | null; dueDays: number };
 };
 export type { Slot };
