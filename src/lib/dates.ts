@@ -39,6 +39,15 @@ const moment = new Intl.DateTimeFormat("en-IN", {
 /** 24 Dec, 1:45 pm */
 export const formatMoment = (value: string) => moment.format(new Date(value));
 
+/** 5 minutes ago, 2 hours ago, 3 days ago */
+export function ago(moment: string, now: number): string {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(moment)) / 60_000));
+  const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return say(minutes, "minute");
+  return minutes < 24 * 60 ? say(Math.floor(minutes / 60), "hour") : say(Math.floor(minutes / (24 * 60)), "day");
+}
+
 /** "6 days (30 Dec)", counting from today. */
 export function endsIn(end: string, now = today()): string {
   const days = daysBetween(now, end);

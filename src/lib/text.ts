@@ -28,7 +28,6 @@ export const text = {
 
   /** Shown on pages that arrive in a later phase. Removed as each one is built. */
   upcoming: {
-    dashboard: "Every client's content, approvals, month end and payments on one screen.",
     import: "Bring in the existing content and payment sheets, with a preview before anything is saved.",
   } satisfies Partial<Record<PageKey, string>>,
 

@@ -3,7 +3,7 @@ import { assertLocal, env } from "../../scripts/env";
 import { loadDemo } from "../../scripts/demo-lib";
 import { migrate } from "../../scripts/migrate-lib";
 
-const testUrl = (name: "ADMIN_DATABASE_URL" | "DATABASE_URL") => {
+export const testUrl = (name: "ADMIN_DATABASE_URL" | "DATABASE_URL") => {
   const url = new URL(env(name));
   url.pathname = "/brandsway_test";
   assertLocal(url.href);

@@ -119,9 +119,9 @@ This replaces Supabase from PRD section 13. Supabase can be self-hosted, but it 
 - Client table with search, sort and filter; cards on phones
 
 **Done when**
-- [ ] The owner sees all clients on one screen
-- [ ] A post dated yesterday and not posted shows as late
-- [ ] Loads within 2 seconds on simulated 4G with 50 clients and 10,000 posts
+- [x] The owner sees all clients on one screen
+- [x] A post dated yesterday and not posted shows as late
+- [x] Loads within 2 seconds on simulated 4G with 50 clients and 10,000 posts
 
 ### Phase 6: Client approval
 **Build**
