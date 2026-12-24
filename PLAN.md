@@ -1,6 +1,6 @@
 # Build Plan: Agency Content & Client Management System
 
-Based on [prd.md](prd.md), version 1.0. Status: **hosting decided: everything on the owner's Hostinger VPS, no Supabase. Phases 1 and 2 are built and tested on the local computer. Nothing is on the VPS yet.**
+Based on [prd.md](prd.md), version 1.0. Status: **Phases 1 to 7 are built, and the app is live on the owner's VPS at https://schedule.187-53-143-18.sslip.io. Left: the first owner account, a backup copy outside the VPS, the logo, and the rollout with real clients.**
 
 ## 1. What we are building
 
@@ -163,8 +163,9 @@ This replaces Supabase from PRD section 13. Supabase can be self-hosted, but it 
 - Import the remaining clients, then make the old sheets read-only
 
 **Done when**
-- [ ] The live HTTPS link works on phone and laptop for every role
-- [ ] A backup has been restored successfully
+- [x] The live HTTPS link works on phone and laptop for every role (tested with invented people, then erased)
+- [x] A backup has been restored successfully
+- [ ] An encrypted copy of each backup is kept outside the VPS (needs a place chosen by the owner)
 - [ ] All active clients are in the system with price, dates and payment status
 
 ## 5. Gaps found in the PRD

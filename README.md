@@ -33,3 +33,33 @@ npm run build && npm run test:e2e # full flows at laptop and phone size
   which checks the person's role and records who did what.
 - A new table must be added to the role list in `tests/db/access.test.ts`, or the tests fail.
 - Never edit a migration that has already run on the server. Add a new one.
+
+## The live server
+
+Live at https://schedule.187-53-143-18.sslip.io, in `/opt/brandsway-schedule` on the VPS. The server also runs
+other apps, so this one has its own containers, network, database, nginx site file and memory limits.
+
+**First owner:** `bash scripts/setup-owner.sh` asks for the details and prints a link to set the password.
+
+**Publish a new version** (run the checks above first, and commit):
+
+```bash
+npm run release
+scp -i ~/.ssh/brandsway_vps .data/release/release.tgz root@187.53.143.18:/opt/brandsway-schedule/
+ssh -i ~/.ssh/brandsway_vps root@187.53.143.18
+cd /opt/brandsway-schedule
+./backup.sh
+rm -rf app && tar --no-same-owner -xzf release.tgz && chmod -R a+rX app
+sed -i "s/^RELEASE=.*/RELEASE=<commit id>/" .env   # the old id brings the old version back
+docker build -t brandsway-schedule:<commit id> .
+docker compose run --rm setup                      # updates the database
+docker compose up -d app
+```
+
+`nginx.conf` is only copied by hand, to `/etc/nginx/sites-available/brandsway-schedule`, followed by `nginx -t`.
+
+**Backups** run at 02:00 India time into `backups/` and are kept for 14 days. The log is
+`/var/log/brandsway-schedule-backup.log`. `./restore-test.sh` proves the newest one can be restored
+without touching the live data. They are on the same server for now, so they do not protect against losing it.
+
+Never run `docker compose down -v`: it erases the live database.
