@@ -4,9 +4,9 @@ import { checkLayout, heading, signIn } from "./helpers";
 
 test("each role lands on its own page and sees only its own menu", async ({ page }, info) => {
   const expected = {
-    owner: ["Dashboard", ["Content", "My tasks", "Clients", "Payments", "Import", "Team"]],
-    manager: ["Content", ["My tasks", "Clients", "Import"]],
-    hr: ["Clients", ["Payments", "Import"]],
+    owner: ["Dashboard", ["Content", "Clients", "Payments", "Team"]],
+    manager: ["Content", ["My tasks", "Clients"]],
+    hr: ["Clients", ["Payments"]],
     creator: ["My tasks", []],
   } as const;
   for (const [person, [home, others]] of Object.entries(expected)) {

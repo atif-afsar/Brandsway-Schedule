@@ -160,4 +160,10 @@ export const bulkSchema = z.object({
     z.strictObject({ status: z.enum(POST_STATUSES), comment: words(4000).default(null) }),
   ]),
 });
+export const planSchema = z.object({
+  posts: z
+    .array(z.object({ id, seen: z.string().max(40), topic: z.string().trim().min(1).max(200), assigneeId: id.optional() }))
+    .min(1)
+    .max(200, "Choose 200 posts or fewer"),
+});
 export type BulkChange = z.input<typeof bulkSchema>["change"];

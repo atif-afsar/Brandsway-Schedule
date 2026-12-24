@@ -66,7 +66,8 @@ export function Shell({ member, unread, drawn, children }: { member: Member; unr
   useLiveRefresh(drawn);
   const path = usePathname();
   const pages = pagesFor(member.roles);
-  const isOpen = (page: PageKey) => path === PAGES[page].href || path.startsWith(`${PAGES[page].href}/`);
+  const isOpen = (page: PageKey) =>
+    path === PAGES[page].href || (page === "clients" && path === PAGES.import.href) || path.startsWith(`${PAGES[page].href}/`);
   // Phones fit five buttons. When there are more pages, the fifth opens the rest.
   const tabs = pages.length > 5 ? pages.slice(0, 4) : pages;
   const more = pages.slice(tabs.length);

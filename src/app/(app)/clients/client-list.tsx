@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Plus, Search, Store } from "lucide-react";
+import { ChevronRight, FileSpreadsheet, Plus, Search, Store } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
@@ -15,12 +15,19 @@ import { cn } from "@/lib/utils";
 const VIEWS = ["all", "active", "paused", "inactive"] as const;
 type View = "all" | ClientStatus;
 
-const addButton = (
-  <Button asChild className="max-sm:w-full">
-    <Link href="/clients/new">
-      <Plus aria-hidden /> Add client
-    </Link>
-  </Button>
+const buttons = (
+  <div className="flex flex-wrap justify-center gap-2 max-sm:w-full">
+    <Button asChild look="plain" className="max-sm:flex-1">
+      <Link href="/import">
+        <FileSpreadsheet aria-hidden /> Import Excel
+      </Link>
+    </Button>
+    <Button asChild className="max-sm:flex-1">
+      <Link href="/clients/new">
+        <Plus aria-hidden /> Add client
+      </Link>
+    </Button>
+  </div>
 );
 
 function monthEnd({ status, cycle }: ClientRow, now: string): string {
@@ -48,14 +55,14 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
           <p className="mx-auto mt-1 mb-6 max-w-sm text-ink-soft">
             Enter their package and start date, and the month of empty post slots is made for you.
           </p>
-          {addButton}
+          {buttons}
         </div>
       </>
     );
   }
   return (
     <>
-      <PageHeader title="Clients" note="Each client's package and current month." action={addButton} />
+      <PageHeader title="Clients" action={buttons} />
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div role="group" aria-label="Show" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
           {VIEWS.map((key) => (

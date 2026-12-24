@@ -36,6 +36,8 @@ type Props = {
   logo: File | null;
   onLogo: (file: File | null) => void;
   savedLogo?: string | null;
+  /** The name is asked for elsewhere on the page. */
+  nameless?: boolean;
 };
 
 function LogoPicker({ name, logo, onLogo, savedLogo }: { name: string } & Pick<Props, "logo" | "onLogo" | "savedLogo">) {
@@ -84,7 +86,7 @@ function LogoPicker({ name, logo, onLogo, savedLogo }: { name: string } & Pick<P
   );
 }
 
-export function ProfileFields({ value, onChange, errors, logo, onLogo, savedLogo }: Props) {
+export function ProfileFields({ value, onChange, errors, logo, onLogo, savedLogo, nameless }: Props) {
   const set = (change: Partial<ProfileDraft>) => onChange({ ...value, ...change });
   const type = (key: "name" | "contactName" | "contactPhone" | "whatsappGroupName" | "driveFolderUrl") => ({
     name: key,
@@ -95,7 +97,7 @@ export function ProfileFields({ value, onChange, errors, logo, onLogo, savedLogo
   });
   return (
     <div className="space-y-5">
-      <Field label="Client name" {...type("name")} />
+      {!nameless && <Field label="Client name" {...type("name")} />}
       <LogoPicker name={value.name} logo={logo} onLogo={onLogo} savedLogo={savedLogo} />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Contact person" optional {...type("contactName")} />

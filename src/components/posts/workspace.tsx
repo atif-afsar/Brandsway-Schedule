@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Columns3, ListFilter, Plus, Rows3, X } from "lucide-react";
+import { CalendarDays, Columns3, ListFilter, ListPlus, Plus, Rows3, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { BulkBar } from "./bulk-bar";
 import { CalendarView } from "./calendar-view";
 import { NewPost } from "./new-post";
 import { DateButton } from "./parts";
+import { PlanMonth } from "./plan-month";
 import { PostSheet, useOpenPost } from "./post-sheet";
 import { TableView } from "./table-view";
 import { usePosts } from "./use-posts";
@@ -49,6 +50,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showFinished, setShowFinished] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [planning, setPlanning] = useState(false);
 
   const view: View = Object.hasOwn(VIEWS, query.get("view") ?? "") ? (query.get("view") as View) : defaultView;
   const filter = (name: (typeof FILTERS)[number]) => query.get(name) ?? "";
@@ -72,6 +74,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
       (!filter("day") || post.date === filter("day")),
   );
   const inRange = (post: PostRow) => post.date >= from && post.date < to;
+  const empty = matching.filter((post) => inRange(post) && post.status === "idea" && !post.topic && post.date >= now).sort((a, b) => a.date.localeCompare(b.date));
   const late = matching.filter((post) => flagOf(post, now) === "late");
   // Late work shows whichever month it is from, so it cannot be missed.
   const all = lateOnly ? late : matching.filter(inRange);
@@ -106,7 +109,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {lead}
-        <div role="group" aria-label="View" className="flex rounded-xl border bg-surface max-sm:flex-1 lg:ml-auto">
+        <div role="group" aria-label="View" className="flex rounded-xl border bg-surface max-sm:flex-1">
           {(Object.keys(VIEWS) as View[]).map((key) => {
             const [label, Icon] = VIEWS[key];
             return (
@@ -116,14 +119,21 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
                 onClick={() => set({ view: key })}
                 className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
               >
-                <Icon className="size-4.5 max-sm:hidden" aria-hidden /> {label}
+                <Icon className="size-4.5 max-xl:hidden" aria-hidden /> {label}
               </button>
             );
           })}
         </div>
-        <Button onClick={() => setAdding(true)} disabled={!clients.length} className="max-sm:w-11 max-sm:px-0">
-          <Plus aria-hidden /> <span className="max-sm:sr-only">New post</span>
-        </Button>
+        <span className="flex gap-2 max-sm:w-full lg:ml-auto">
+          {empty.length > 0 && (
+            <Button look="plain" onClick={() => setPlanning(true)} className="max-sm:flex-1">
+              <ListPlus aria-hidden /> Add topics ({empty.length})
+            </Button>
+          )}
+          <Button onClick={() => setAdding(true)} disabled={!clients.length} className="max-sm:flex-1">
+            <Plus aria-hidden /> New post
+          </Button>
+        </span>
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -134,7 +144,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
         >
           Late only ({late.length})
         </button>
-        <Button look="plain" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="px-3.5 lg:hidden">
+        <Button look="plain" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="px-3.5">
           <ListFilter aria-hidden /> Filter{used > 0 && ` (${used})`}
         </Button>
         {view === "table" && shown.length > 0 && (
@@ -142,7 +152,8 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
             {selecting ? "Done" : "Select"}
           </Button>
         )}
-        <div className={cn("grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-wrap", !filtersOpen && "max-lg:hidden")}>
+      </div>
+        <div className={cn("mb-5 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap", !filtersOpen && "hidden lg:hidden")}>
           {!clientId && pick("client", "Client", "All clients", clientOptions(clients, posts))}
           {pick("person", "Person", "Everyone", [["none", "Unassigned"], ...people.map((person): [string, string] => [person.id, person.name])])}
           {pick("type", "Post type", "All types", POST_TYPES.map((type) => [type, text.postTypes[type].many]))}
@@ -162,7 +173,6 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
             </Button>
           )}
         </div>
-      </div>
 
       {elsewhere > 0 && (
         <p className="mb-4 rounded-2xl bg-amber-wash px-4 py-2 font-medium">
@@ -193,6 +203,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
       )}
 
       {view === "table" && chosen.size > 0 && <BulkBar chosen={shown.filter((post) => chosen.has(post.id))} people={people} now={now} onClear={() => setSelected(new Set())} />}
+      {planning && <PlanMonth slots={empty} people={people} showClient={!clientId} onClose={() => setPlanning(false)} />}
       {adding && (
         <NewPost
           clients={clients}

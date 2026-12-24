@@ -32,8 +32,10 @@ export function canOpen(roles: readonly Role[], page: PageKey): boolean {
   return (PAGES[page].roles as readonly Role[]).some((role) => roles.includes(role));
 }
 
+/** The menu. Import is opened from Clients, and owners follow work on Content, so both stay out of it. */
 export function pagesFor(roles: readonly Role[]): PageKey[] {
-  return (Object.keys(PAGES) as PageKey[]).filter((page) => canOpen(roles, page));
+  const hidden: PageKey[] = roles.includes("owner") ? ["import", "tasks"] : ["import"];
+  return (Object.keys(PAGES) as PageKey[]).filter((page) => canOpen(roles, page) && !hidden.includes(page));
 }
 
 /** Where each person lands after signing in. */

@@ -1,22 +1,20 @@
 "use client";
 
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { without } from "@/components/app/form";
 import { FormError } from "@/components/app/form-error";
-import { CycleCalendar } from "@/components/clients/cycle-calendar";
 import { PackageEditor } from "@/components/clients/package-editor";
-import { PackageList } from "@/components/clients/post-type";
 import { emptyProfile, ProfileFields } from "@/components/clients/profile-fields";
 import { Button } from "@/components/ui/button";
 import { Field, SelectField } from "@/components/ui/field";
 import { api, ApiError, messageOf } from "@/lib/api";
 import { billingSchema, datesSchema, packageSchema, PAYMENT_METHODS, profileSchema } from "@/lib/clients";
-import { cycleEnd, packageTotal, spreadSlots, type Package } from "@/lib/cycles";
+import { cycleEnd, packageTotal, type Package } from "@/lib/cycles";
 import { addDays, isDate, longDay } from "@/lib/dates";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -27,13 +25,15 @@ function problemsIn(schema: z.ZodType, value: unknown): Record<string, string> {
   for (const issue of result.error?.issues ?? []) found[String(issue.path[0] ?? "form")] ??= issue.message;
   return found;
 }
+/** Everything else sits under "More details", which opens by itself when something in it is wrong. */
+const ALWAYS_SHOWN = ["name", "package", "startDate", "price", "form"];
 
+/** One screen, four answers. The rest is optional and can be added on any later day. */
 export function NewClient({ money, now }: { money: boolean; now: string }) {
   const router = useRouter();
-  const top = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
 
   const [profile, setProfile] = useState(emptyProfile);
   const [logo, setLogo] = useState<File | null>(null);
@@ -48,47 +48,29 @@ export function NewClient({ money, now }: { money: boolean; now: string }) {
   const bill = { ...billing, dueDate: customDue ?? startDate, advanceDate: customPaid ?? now };
   const dates = { startDate, endDate };
   const datesOk = datesSchema.safeParse(dates).success;
-  const slots = datesOk ? spreadSlots(pack, startDate, endDate, now) : [];
 
-  const steps = [
-    { name: "Client", title: "Who is the client?", check: () => problemsIn(profileSchema, profile) },
-    { name: "Package", title: "What do they get each month?", check: () => problemsIn(packageSchema, pack) },
-    {
-      name: "Dates",
-      title: "When does their month run?",
-      check: () => (datesOk && endDate <= now ? { endDate: text.errors.CYCLE_ENDED } : problemsIn(datesSchema, dates)),
-    },
-    ...(money
-      ? [
-          {
-            name: "Price",
-            title: "What do they pay?",
-            check: () =>
-              bill.dueDate < startDate ? { dueDate: "Choose a date on or after the start" } : problemsIn(billingSchema, bill),
-          },
-        ]
-      : []),
-  ];
-  const last = step === steps.length - 1;
-
-  function goTo(next: number) {
-    setErrors({});
-    setStep(next);
-    // Tells screen readers and phones that the page has moved on.
-    requestAnimationFrame(() => top.current?.focus());
+  function check(): Record<string, string> {
+    const inPackage = Object.values(problemsIn(packageSchema, pack))[0];
+    return {
+      ...problemsIn(profileSchema, profile),
+      ...(inPackage && { package: inPackage }),
+      ...(datesOk && endDate <= now ? { endDate: text.errors.CYCLE_ENDED } : problemsIn(datesSchema, dates)),
+      ...(money && (datesOk && bill.dueDate < startDate ? { dueDate: "Choose a date on or after the start" } : problemsIn(billingSchema, bill))),
+    };
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
-    const found = steps[step].check();
-    setErrors(found);
-    if (Object.keys(found).length) {
+    const show = (found: Record<string, string>) => {
+      setErrors(found);
+      if (Object.keys(found).some((name) => !ALWAYS_SHOWN.includes(name))) setMore(true);
       requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
-      return;
-    }
-    if (!last) return goTo(step + 1);
+    };
+    const found = check();
+    if (Object.keys(found).length) return show(found);
+    setErrors({});
     setBusy(true);
     try {
       const { id } = await api<{ id: string }>("POST", "/api/clients", {
@@ -102,171 +84,139 @@ export function NewClient({ money, now }: { money: boolean; now: string }) {
           toast.error(`The client was added, but not the logo. ${messageOf(error)}`),
         );
       }
-      toast.success(`${profile.name.trim()} added with ${packageTotal(pack)} post slots`);
+      toast.success(`${profile.name.trim()} added. ${packageTotal(pack)} empty posts are in the calendar.`);
       router.push(`/clients/${id}`);
       router.refresh();
     } catch (error) {
       setBusy(false);
-      if (error instanceof ApiError && error.code === "CLIENT_EXISTS") {
-        goTo(0);
-        setErrors({ name: error.message });
-      } else setErrors({ form: messageOf(error) });
+      show(error instanceof ApiError && error.code === "CLIENT_EXISTS" ? { name: error.message } : { form: messageOf(error) });
     }
   }
 
-  const calendar = datesOk && (
-    <>
-      <CycleCalendar start={startDate} end={endDate} slots={slots} now={now} />
-      <p className="mt-3 text-[15px] text-ink-faint">
-        {startDate < now && endDate > now
-          ? "This month has already started, so slots are placed from today."
-          : "Slots are spread evenly and Sundays are left free."}{" "}
-        You can move them later.
-      </p>
-    </>
-  );
-
   return (
-    <>
+    <div className="mx-auto max-w-2xl">
       <Link href="/clients" className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium text-ink-soft hover:text-ink">
         <ArrowLeft className="size-4.5" aria-hidden /> Clients
       </Link>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div>
-          <ol className="mt-1 mb-6 flex gap-2" aria-label="Steps">
-            {steps.map((item, index) => (
-              <li key={item.name} aria-current={index === step ? "step" : undefined} className="flex-1">
-                <span className={cn("block h-1.5 rounded-full", index <= step ? "bg-ink" : "bg-line-strong/35")} />
-                <span
-                  className={cn(
-                    "mt-1.5 flex items-center gap-1 text-sm",
-                    index === step ? "font-semibold" : "text-ink-faint",
-                  )}
-                >
-                  {index < step && <Check className="size-3.5" aria-label="Done:" />}
-                  {item.name}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <form onSubmit={onSubmit} onChange={(event) => setErrors((all) => without(all, event))} noValidate className="rounded-3xl border bg-surface p-5 sm:p-8">
-            <h1 ref={top} tabIndex={-1} className="mb-6 text-[1.75rem] leading-tight font-bold tracking-tight focus:outline-none">
-              {steps[step].title}
-            </h1>
-            {step === 0 && <ProfileFields value={profile} onChange={setProfile} errors={errors} logo={logo} onLogo={setLogo} />}
-            {step === 1 && <PackageEditor value={pack} onChange={setPack} />}
-            {step === 2 && (
-              <div className="space-y-5">
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Field
-                    label="First day"
-                    type="date"
-                    value={startDate}
-                    name="startDate" error={errors.startDate}
-                    onChange={(event) => (setStart(event.target.value), setEnd(undefined))}
-                  />
-                  <Field
-                    label="Renewal date"
-                    type="date"
-                    value={endDate}
-                    min={startDate}
-                    name="endDate" error={errors.endDate}
-                    onChange={(event) => setEnd(event.target.value)}
-                  />
-                </div>
-                {datesOk && (
-                  <p className="text-ink-soft">
-                    Their last day is <strong className="text-ink">{longDay(addDays(endDate, -1))}</strong>. A post on the renewal
-                    date belongs to the next month.
-                  </p>
-                )}
-                <div className="border-t pt-5 lg:hidden">{calendar}</div>
-              </div>
-            )}
-            {step === 3 && (
-              <div className="space-y-5">
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Field
-                    label="Price a month (₹)"
-                    inputMode="decimal"
-                    placeholder="20,000"
-                    value={billing.price}
-                    name="price" error={errors.price}
-                    hint="Leave empty if it isn't agreed yet."
-                    onChange={(event) => setBilling({ ...billing, price: event.target.value })}
-                  />
+      <h1 className="mt-1 mb-5 text-[2rem] leading-tight font-bold tracking-tight">Add client</h1>
+      <form onSubmit={onSubmit} onChange={(event) => setErrors((all) => without(all, event))} noValidate className="space-y-6 rounded-3xl border bg-surface p-5 sm:p-8">
+        <Field
+          label="Client name"
+          name="name"
+          autoComplete="off"
+          value={profile.name}
+          error={errors.name}
+          onChange={(event) => setProfile({ ...profile, name: event.target.value })}
+        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            label="First day"
+            type="date"
+            name="startDate"
+            value={startDate}
+            error={errors.startDate}
+            onChange={(event) => (setStart(event.target.value), setEnd(undefined))}
+          />
+          {money && (
+            <Field
+              label="Price a month (₹)"
+              name="price"
+              inputMode="decimal"
+              placeholder="20,000"
+              optional
+              value={billing.price}
+              error={errors.price}
+              onChange={(event) => setBilling({ ...billing, price: event.target.value })}
+            />
+          )}
+        </div>
+        <fieldset>
+          <legend className="mb-2 text-[15px] font-semibold">What do they get each month?</legend>
+          <PackageEditor value={pack} onChange={(next) => (setPack(next), setErrors((all) => ({ ...all, package: "" })))} />
+          <FormError>{errors.package}</FormError>
+        </fieldset>
+
+        <div className="border-t pt-3">
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left">
+            <span>
+              <span className="block font-semibold">More details</span>
+              <span className="block text-[15px] text-ink-faint">Logo, contact, WhatsApp group{money && ", advance"}. You can add these later.</span>
+            </span>
+            <ChevronDown className={cn("size-5 shrink-0 text-ink-faint transition-transform", more && "rotate-180")} aria-hidden />
+          </button>
+          {more && (
+            <div className="mt-5 space-y-5">
+              <ProfileFields value={profile} onChange={setProfile} errors={errors} logo={logo} onLogo={setLogo} nameless />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field
+                  label="Renewal date"
+                  type="date"
+                  value={endDate}
+                  min={startDate}
+                  name="endDate"
+                  error={errors.endDate}
+                  onChange={(event) => setEnd(event.target.value)}
+                />
+                {money && (
                   <Field
                     label="Payment due"
                     type="date"
                     value={bill.dueDate}
                     min={startDate}
-                    name="dueDate" error={errors.dueDate}
+                    name="dueDate"
+                    error={errors.dueDate}
                     onChange={(event) => setDue(event.target.value)}
                   />
-                </div>
+                )}
+              </div>
+              {money && (
                 <Field
                   label="Advance received (₹)"
                   optional
                   inputMode="decimal"
                   placeholder="10,000"
                   value={billing.advance}
-                  name="advance" error={errors.advance}
+                  name="advance"
+                  error={errors.advance}
                   onChange={(event) => setBilling({ ...billing, advance: event.target.value })}
                 />
-                {billing.advance.trim() && (
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <Field
-                      label="Received on"
-                      type="date"
-                      value={bill.advanceDate}
-                      max={now}
-                      name="advanceDate" error={errors.advanceDate}
-                      onChange={(event) => setPaid(event.target.value)}
-                    />
-                    <SelectField
-                      label="Paid by"
-                      value={billing.advanceMethod}
-                      onChange={(event) => setBilling({ ...billing, advanceMethod: event.target.value })}
-                    >
-                      {PAYMENT_METHODS.map((method) => (
-                        <option key={method} value={method}>
-                          {text.methods[method]}
-                        </option>
-                      ))}
-                    </SelectField>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className="mt-6">
-              <FormError>{errors.form}</FormError>
-            </div>
-            <div className="mt-6 flex justify-between gap-3">
-              {step > 0 ? (
-                <Button look="plain" onClick={() => goTo(step - 1)} disabled={busy}>
-                  Back
-                </Button>
-              ) : (
-                <span />
               )}
-              <Button type="submit" busy={busy}>
-                {last ? "Add client" : "Continue"}
-              </Button>
+              {money && billing.advance.trim() && (
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field
+                    label="Received on"
+                    type="date"
+                    value={bill.advanceDate}
+                    max={now}
+                    name="advanceDate"
+                    error={errors.advanceDate}
+                    onChange={(event) => setPaid(event.target.value)}
+                  />
+                  <SelectField label="Paid by" value={billing.advanceMethod} onChange={(event) => setBilling({ ...billing, advanceMethod: event.target.value })}>
+                    {PAYMENT_METHODS.map((method) => (
+                      <option key={method} value={method}>
+                        {text.methods[method]}
+                      </option>
+                    ))}
+                  </SelectField>
+                </div>
+              )}
             </div>
-          </form>
+          )}
         </div>
 
-        <aside aria-label="Preview" className="hidden rounded-3xl border bg-surface p-6 lg:sticky lg:top-10 lg:mt-14 lg:block">
-          <h2 className="truncate text-xl font-bold">{profile.name.trim() || "New client"}</h2>
+        <FormError>{errors.form}</FormError>
+        <div>
+          <Button type="submit" busy={busy} className="w-full">
+            Add client
+          </Button>
           {datesOk && (
-            <p className="mb-3 text-ink-soft">
-              {longDay(startDate)} to {longDay(addDays(endDate, -1))}
+            <p className="mt-3 text-center text-[15px] text-ink-faint">
+              The calendar from {longDay(startDate)} to {longDay(addDays(endDate, -1))} is made for you.
             </p>
           )}
-          <PackageList pack={pack} />
-          <div className="mt-5">{calendar}</div>
-        </aside>
-      </div>
-    </>
+        </div>
+      </form>
+    </div>
   );
 }

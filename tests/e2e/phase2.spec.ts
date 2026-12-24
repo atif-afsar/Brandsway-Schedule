@@ -17,47 +17,43 @@ test("owner adds a client with a logo, package, dates and price", async ({ page 
   await checkLayout(page);
   await page.getByRole("link", { name: "Add client" }).click();
 
-  await expect(heading(page, "Who is the client?")).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(heading(page, "Add client")).toBeVisible();
+  const add = page.getByRole("button", { name: "Add client" });
+  await add.click();
   await expect(page.getByText("Enter the client's name")).toBeVisible();
   await page.getByLabel("Client name").fill(name);
   await expect(page.getByText("Enter the client's name")).toHaveCount(0);
-  await page.getByLabel("Add logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: await picture() });
-  await page.getByLabel("Contact person").fill("Demo Person");
-  await page.getByText("Facebook", { exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "Facebook" })).toBeChecked();
-  await checkLayout(page);
-  await page.screenshot({ path: info.outputPath("new-1.png"), fullPage: true, ...shot });
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  await expect(heading(page, "What do they get each month?")).toBeVisible();
   await expect(page.getByText("13 posts every month")).toBeVisible();
   await page.getByRole("button", { name: "One more: Stories" }).click();
   await page.getByRole("button", { name: "One fewer: Stories" }).click();
   await checkLayout(page);
-  await page.screenshot({ path: info.outputPath("new-2.png"), fullPage: true, ...shot });
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.screenshot({ path: info.outputPath("new.png"), fullPage: true, ...shot });
 
-  await expect(heading(page, "When does their month run?")).toBeVisible();
+  await page.getByRole("button", { name: /More details/ }).click();
+  await page.getByLabel("Add logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: await picture() });
+  await page.getByLabel("Contact person").fill("Demo Person");
+  await page.getByText("Facebook", { exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "Facebook" })).toBeChecked();
   await page.getByLabel("First day").fill("2030-11-12");
   await expect(page.getByLabel("Renewal date")).toHaveValue("2030-12-12");
   await page.getByLabel("First day").fill(today());
   await expect(page.getByLabel("Renewal date")).toHaveValue(cycleEnd(today()));
-  await checkLayout(page);
-  await page.screenshot({ path: info.outputPath("new-3.png"), fullPage: true, ...shot });
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  await expect(heading(page, "What do they pay?")).toBeVisible();
   await page.getByLabel("Advance received").fill("10,000");
-  await page.getByRole("button", { name: "Add client" }).click();
+  await add.click();
   await expect(page.getByText("Enter the price first")).toBeVisible();
   await page.getByLabel("Price a month").fill("twenty");
-  await page.getByRole("button", { name: "Add client" }).click();
+  await add.click();
   await expect(page.getByText("Enter an amount, like 20,000")).toBeVisible();
   await page.getByLabel("Price a month").fill("1,20,000");
+  // A mistake in the folded part opens it, so it can be seen.
+  await page.getByLabel("Phone").fill("12");
+  await page.getByRole("button", { name: /More details/ }).click();
+  await add.click();
+  await expect(page.getByText("Enter a valid phone number")).toBeVisible();
+  await page.getByLabel("Phone").fill("");
   await checkLayout(page);
-  await page.screenshot({ path: info.outputPath("new-4.png"), fullPage: true, ...shot });
-  await page.getByRole("button", { name: "Add client" }).click();
+  await page.screenshot({ path: info.outputPath("new-more.png"), fullPage: true, ...shot });
+  await add.click();
 
   await expect(heading(page, name)).toBeVisible();
   await expect(page.getByText("0 of 8 posted")).toBeVisible();
@@ -115,13 +111,9 @@ test("a social manager adds a client without ever seeing a price", async ({ page
   await expect(heading(page, "Content")).toBeVisible();
   await page.goto("/clients/new");
   await page.getByLabel("Client name").fill("sample clinic");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Add client" }).click();
   await expect(page.getByText("You already have a client with this name.")).toBeVisible();
   await page.getByLabel("Client name").fill(name);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Add client" }).click();
   await expect(heading(page, name)).toBeVisible();
   await page.getByRole("link", { name: "Details" }).click();
@@ -165,4 +157,36 @@ test("client addresses are protected", async ({ page, baseURL }) => {
   await expect(heading(page, "My tasks")).toBeVisible();
   await page.context().clearCookies();
   expect((await page.request.get(`/api/clients/${id}/logo`)).status()).toBe(404);
+});
+
+test("a whole month is filled from a pasted list", async ({ page }, info) => {
+  const name = `Lime Studio ${info.project.name}`;
+  await signIn(page, "manager");
+  await expect(heading(page, "Content")).toBeVisible();
+  // From nothing to a planned month: one name, one list.
+  await page.goto("/clients/new");
+  await page.getByLabel("Client name").fill(name);
+  await page.getByRole("button", { name: "Add client" }).click();
+  await expect(heading(page, name)).toBeVisible();
+  await page.getByRole("button", { name: "Add topics (13)" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Save topics" }).click();
+  await expect(dialog.getByText("Write at least one topic.")).toBeVisible();
+  await dialog.getByLabel(/^Topic for/).first().evaluate((input) => {
+    const data = new DataTransfer();
+    data.setData("text", "New menu\r\n\r\nMeet the chef\r\nWeekend offer\r\n");
+    input.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(dialog.getByLabel(/^Topic for/).nth(2)).toHaveValue("Weekend offer");
+  await dialog.getByLabel("Who will make these?").selectOption({ label: "Dev Nair" });
+  await checkLayout(page);
+  await page.screenshot({ path: info.outputPath("topics.png"), ...shot });
+  await dialog.getByRole("button", { name: "Save 3 topics" }).click();
+  await expect(page.getByText("3 topics saved")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add topics (10)" })).toBeVisible();
+
+  await page.context().clearCookies();
+  await signIn(page, "creator");
+  await expect(heading(page, "My tasks")).toBeVisible();
+  await expect(page.getByText("Meet the chef").first()).toBeVisible();
 });
