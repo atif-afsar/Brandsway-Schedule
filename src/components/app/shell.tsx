@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  CalendarDays, ChevronsUpDown, Ellipsis, FileSpreadsheet, IndianRupee, LayoutDashboard, ListChecks, LogOut, Store, UserRound, UsersRound,
+  Bell, CalendarDays, ChevronsUpDown, Ellipsis, FileSpreadsheet, IndianRupee, LayoutDashboard, ListChecks, LogOut, Store, UserRound, UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -51,8 +51,19 @@ function AccountItems() {
   );
 }
 
-export function Shell({ member, children }: { member: Member; children: ReactNode }) {
-  useLiveRefresh();
+/** How many alerts are new. Nothing at all when there are none. */
+function Unread({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <span className="grid h-5.5 min-w-5.5 place-items-center rounded-full bg-brand px-1.5 text-[13px] leading-none font-bold text-white tabular-nums">
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> new</span>
+    </span>
+  );
+}
+
+export function Shell({ member, unread, drawn, children }: { member: Member; unread: number; drawn: number; children: ReactNode }) {
+  useLiveRefresh(drawn);
   const path = usePathname();
   const pages = pagesFor(member.roles);
   const isOpen = (page: PageKey) => path === PAGES[page].href || path.startsWith(`${PAGES[page].href}/`);
@@ -97,6 +108,15 @@ export function Shell({ member, children }: { member: Member; children: ReactNod
             })}
           </ul>
         </nav>
+        <Link
+          href="/notifications"
+          aria-current={path === "/notifications" ? "page" : undefined}
+          className="-mb-5 flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium text-ink-soft transition-colors hover:bg-ground hover:text-ink aria-[current=page]:bg-ground aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+        >
+          <Bell className="size-5" aria-hidden />
+          <span className="flex-1">Notifications</span>
+          <Unread count={unread} />
+        </Link>
         <Menu
           side="top"
           trigger={
@@ -119,15 +139,23 @@ export function Shell({ member, children }: { member: Member; children: ReactNod
           <Link href="/" className="flex min-h-11 items-center rounded-lg">
             <Brand />
           </Link>
-          <Menu
-            trigger={
-              <button className="grid size-11 place-items-center rounded-full" aria-label={`Account menu for ${member.fullName}`}>
-                <Avatar name={member.fullName} className="size-9" />
-              </button>
-            }
-          >
-            <AccountItems />
-          </Menu>
+          <span className="flex items-center">
+            <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} className="relative grid size-11 place-items-center rounded-full">
+              <Bell className="size-6 text-ink-soft" aria-hidden />
+              <span aria-hidden className="absolute top-0.5 left-6">
+                <Unread count={unread} />
+              </span>
+            </Link>
+            <Menu
+              trigger={
+                <button className="grid size-11 place-items-center rounded-full" aria-label={`Account menu for ${member.fullName}`}>
+                  <Avatar name={member.fullName} className="size-9" />
+                </button>
+              }
+            >
+              <AccountItems />
+            </Menu>
+          </span>
         </div>
         <main id="main" tabIndex={-1} className="mx-auto max-w-[84rem] px-4 pt-6 pb-28 focus:outline-none sm:px-6 lg:px-8 lg:py-8">
           {children}

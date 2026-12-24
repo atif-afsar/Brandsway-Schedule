@@ -1,17 +1,19 @@
 "use client";
 
-import { IndianRupee, Plus } from "lucide-react";
+import { Download, IndianRupee, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { ClientLogo } from "@/components/clients/client-logo";
 import { monthOf, PaymentDialog } from "@/components/payments/dialogs";
 import { Balance, PayBadge } from "@/components/payments/pay-status";
 import { Button } from "@/components/ui/button";
 import { inputStyle } from "@/components/ui/field";
-import { longDay, monthName } from "@/lib/dates";
+import { addDays, longDay, monthName } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { PAY_STATUSES, payState, totalDue, type Charge, type PayStatus } from "@/lib/payments";
+import { saveFile } from "@/lib/read-file";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +34,26 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
     .sort((a, b) => PAY_STATUSES.indexOf(a.status) - PAY_STATUSES.indexOf(b.status));
   const overdue = withState.filter((row) => row.status === "overdue").reduce((sum, row) => sum + row.balance, 0);
   const due = totalDue(scope, now);
+  /** Saves the months on screen, with real numbers so they can be added up in Excel. */
+  async function exportFile() {
+    try {
+      await saveFile(
+        `Payments ${now}.xlsx`,
+        "Payments",
+        [
+          ["Client", "First day", "Last day", "Status", "Price", "Discount", "Received", "Balance", "Due date"],
+          ...shown.map(({ charge, status: state, balance }) => [
+            charge.clientName, longDay(charge.start), longDay(addDays(charge.end, -1)), text.payStatus[state],
+            charge.price === null ? null : charge.price / 100, charge.discount / 100, charge.received / 100,
+            charge.price === null ? null : balance / 100, charge.dueDate && longDay(charge.dueDate),
+          ]),
+        ],
+        [28, 13, 13, 14, 12, 12, 12, 12, 13],
+      );
+    } catch {
+      toast.error("The file couldn't be made. Try again.");
+    }
+  }
   const clients = [...new Map(charges.map((charge) => [charge.clientId, charge.clientName]))].sort((a, b) => a[1].localeCompare(b[1]));
   const months = [...new Set(charges.map((charge) => charge.start.slice(0, 7)))].sort().reverse();
   const select = (label: string, value: string, set: (value: string) => void, all: string, options: [string, string][]) => (
@@ -73,6 +95,11 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
               </>
             )}
           </>
+        }
+        action={
+          <Button look="plain" onClick={exportFile} disabled={!shown.length}>
+            <Download aria-hidden /> Export to Excel
+          </Button>
         }
       />
       <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">

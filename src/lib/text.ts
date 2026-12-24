@@ -26,11 +26,6 @@ export const text = {
     team: "Team",
   } satisfies Record<PageKey, string>,
 
-  /** Shown on pages that arrive in a later phase. Removed as each one is built. */
-  upcoming: {
-    import: "Bring in the existing content and payment sheets, with a preview before anything is saved.",
-  } satisfies Partial<Record<PageKey, string>>,
-
   postTypes: {
     post: { one: "Post", many: "Posts" },
     reel: { one: "Reel", many: "Reels" },
@@ -114,6 +109,9 @@ export const text = {
     ALREADY_ANSWERED: "This post was already answered.",
     OUTDATED: "This post has just changed. A newer version is coming.",
     SLOW_DOWN: "Too many tries. Wait a minute, then try again.",
+    MONTH_NOT_PAST: "Only months before the client's current one can be added from a sheet.",
+    TWO_OPEN_MONTHS: "A client can have only one month running. Leave one of them out.",
+    IMPORT_REPEAT: "Some of these are already in the app, so nothing was added. Choose the file again to see which.",
     BAD_IMAGE: "That file isn't a photo we can read. Use a JPG, PNG or WebP up to 5 MB.",
     CHECK_FIELDS: "Check the highlighted fields.",
     UNKNOWN: "Something went wrong on our side. Try again.",

@@ -19,6 +19,8 @@ type Props = {
   onByHand?: () => void;
 };
 
+const switchOff = (id: string) => void api("POST", `/api/approvals/${id}/revoke`).then(announceChange, () => {});
+
 /** Makes one approval link for the chosen posts, opens WhatsApp, then asks whether it was really sent. */
 export function SendDialog({ ids, onClose, onDone, onByHand }: Props) {
   const [link, setLink] = useState<NewLink>();
@@ -28,12 +30,15 @@ export function SendDialog({ ids, onClose, onDone, onByHand }: Props) {
   const [asked, setAsked] = useState(false);
   const [copied, setCopied] = useState(false);
   const started = useRef(false);
+  const closed = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     api<NewLink>("POST", "/api/approvals", { posts: ids }).then(
       (made) => {
+        // The window was closed before the link was ready, so nobody will use it.
+        if (closed.current) return switchOff(made.id);
         setLink(made);
         setMessage(approvalMessage(made, ids.length));
       },
@@ -42,8 +47,9 @@ export function SendDialog({ ids, onClose, onDone, onByHand }: Props) {
   }, [ids]);
 
   function close() {
+    closed.current = true;
     // A link that never left this screen is switched off. One that was opened or copied may already be with the client.
-    if (link && !asked && !copied) void api("POST", `/api/approvals/${link.id}/revoke`).then(announceChange, () => {});
+    if (link && !asked && !copied) switchOff(link.id);
     onClose();
   }
   async function confirm() {

@@ -142,11 +142,11 @@ This replaces Supabase from PRD section 13. Supabase can be self-hosted, but it 
 - Payments export to Excel
 
 **Done when**
-- [ ] Holiday and empty rows do not become posts
-- [ ] Links behind text such as "1 Dec" are saved as real URLs
-- [ ] An import with an unresolved error saves nothing
-- [ ] Your real sheet layouts import correctly
-- [ ] The same event never notifies twice
+- [x] Holiday and empty rows do not become posts
+- [x] Links behind text such as "1 Dec" are saved as real URLs
+- [x] An import with an unresolved error saves nothing
+- [ ] Your real sheet layouts import correctly (tested only with invented sheets in the PRD layout)
+- [x] The same event never notifies twice
 
 ### Phase 8: Go live and rollout
 **8a. Deploy to Hostinger**

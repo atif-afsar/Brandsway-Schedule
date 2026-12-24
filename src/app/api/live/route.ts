@@ -1,5 +1,5 @@
 import { asMember } from "@/server/db";
-import { onChange } from "@/server/live";
+import { changedSince, onChange } from "@/server/live";
 import { currentMember } from "@/server/session";
 
 const LIFETIME = 10 * 60 * 1000;
@@ -9,6 +9,8 @@ export async function GET(request: Request) {
   const member = await currentMember();
   if (!member) return new Response(null, { status: 401 });
   const [agency] = await asMember(member.id, (db) => db<{ id: string }>("select id from agencies"));
+
+  const drawn = Number(new URL(request.url).searchParams.get("drawn")) || 0;
 
   let stop = () => {};
   const stream = new ReadableStream({
@@ -30,6 +32,8 @@ export async function GET(request: Request) {
       };
       request.signal.addEventListener("abort", () => stop());
       send("retry: 3000\n\n");
+      // Something may have changed between drawing the page and opening this connection.
+      if (changedSince(agency.id, drawn)) send("data: changed\n\n");
     },
     cancel: () => stop(),
   });

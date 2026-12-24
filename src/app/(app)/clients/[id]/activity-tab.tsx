@@ -101,6 +101,10 @@ function describe({ action, old, new: next }: ActivityEntry): { title: string; l
       return { title: "prepared the next month", lines: [period(next)] };
     case "month_started":
       return { title: "started the month", lines: [period(next)] };
+    case "month_added":
+      return { title: "added a past month", lines: [period(next)] };
+    case "content_imported":
+      return { title: `imported ${next?.posts} posts from a sheet`, lines: [] };
     case "month_ended":
       return { title: "closed the month", lines: [period(next)] };
     default:

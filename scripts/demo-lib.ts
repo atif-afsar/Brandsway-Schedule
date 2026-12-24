@@ -20,6 +20,8 @@ export type Person = keyof typeof PEOPLE;
 export async function loadDemo(db: Client) {
   const password = await hashPassword(DEMO_PASSWORD);
   // truncate skips the row-level "never delete" triggers, which only this local script needs.
+  // Loading demo data is not news for the demo people.
+  await db.query("select set_config('app.quiet', 'on', false)");
   await db.query("truncate agencies, login_attempts cascade");
   const one = async (sql: string, params: unknown[]): Promise<string> => (await db.query(sql, params)).rows[0].id;
 
@@ -115,5 +117,6 @@ export async function loadDemo(db: Client) {
       `demo:${id}`,
     ]);
   }
+  await db.query("select set_config('app.quiet', '', false)");
   return { agency, people, first, second };
 }

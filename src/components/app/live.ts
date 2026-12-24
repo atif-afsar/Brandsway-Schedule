@@ -28,13 +28,17 @@ export function useOnChange(work: () => void) {
 }
 
 /** Keeps every open screen up to date with what other people change. */
-export function useLiveRefresh() {
+export function useLiveRefresh(drawn: number) {
   const router = useRouter();
+  const latest = useRef(drawn);
+  useEffect(() => {
+    latest.current = drawn;
+  });
   useOnChange(() => router.refresh());
   useEffect(() => {
     let source: EventSource | undefined;
     const open = () => {
-      source = new EventSource("/api/live");
+      source = new EventSource(`/api/live?drawn=${latest.current}`);
       source.onmessage = announceChange;
     };
     // A hidden tab does not need a connection. It catches up when it is opened again.

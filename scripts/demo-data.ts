@@ -106,9 +106,11 @@ async function main() {
   const db = new Client({ connectionString: url });
   await db.connect();
   const { people } = await loadDemo(db);
+  await db.query("select set_config('app.quiet', 'on', false)");
   await addDemoClients(db, people.owner);
   await addDemoMoney(db, people.hr);
   await addDemoWork(db, [people.creator, people.creator2, people.both], people.manager);
+  await runDaily((async (sql: string, params?: unknown[]) => (await db.query(sql, params)).rows) as never);
   await db.end();
   console.log(`Demo data loaded. Sign in as owner@, manager@, hr@ or creator@example.com with "${DEMO_PASSWORD}".`);
 }

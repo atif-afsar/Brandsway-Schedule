@@ -30,6 +30,8 @@ function describe({ action, old, new: next }: Entry): { title: string; lines: st
   switch (action) {
     case "post_created":
       return { title: "added this post", lines: [] };
+    case "post_imported":
+      return { title: `imported this post as ${text.status[next?.status as PostStatus]}`, lines: [] };
     case "status_changed": {
       const title = `${text.status[old?.status as PostStatus]} → ${text.status[next?.status as PostStatus]}`;
       const why = next?.edited ? "Sent back for a check because the post was edited" : next?.manual ? "Changed by hand, outside the usual steps" : null;
