@@ -18,7 +18,7 @@ import { LinkShare, type SharedLink } from "./link-share";
 export function MemberDialog({ person, onClose }: { person?: TeamMember; onClose: () => void }) {
   const router = useRouter();
   const [link, setLink] = useState<SharedLink>();
-  const { onSubmit, busy, error, fields } = useSubmit(async (form) => {
+  const { onSubmit, onChange, busy, error, fields } = useSubmit(async (form) => {
     const body = { ...Object.fromEntries(form), roles: form.getAll("roles") };
     if (person) {
       await api("PATCH", `/api/team/${person.id}`, body);
@@ -39,7 +39,7 @@ export function MemberDialog({ person, onClose }: { person?: TeamMember; onClose
       title={person ? `Edit ${person.fullName}` : "Invite someone"}
       description={person ? undefined : "You'll get a link to send them on WhatsApp."}
     >
-      <form onSubmit={onSubmit} noValidate className="mt-6 space-y-5">
+      <form onSubmit={onSubmit} onChange={onChange} noValidate className="mt-6 space-y-5">
         <Field label="Full name" name="fullName" defaultValue={person?.fullName} autoComplete="off" error={fields.fullName} />
         <Field
           label="Email"

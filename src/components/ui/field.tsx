@@ -1,10 +1,10 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
-import { useId, useState, type ComponentProps } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-const inputStyle =
+export const inputStyle =
   "h-12 w-full rounded-xl border border-line-strong/60 bg-surface px-3.5 text-base text-ink transition-colors placeholder:text-ink-faint hover:border-line-strong focus:border-ink focus:outline-2 focus:outline-offset-0 focus:outline-ink/20 aria-invalid:border-brand";
 
 type Props = ComponentProps<"input"> & { label: string; hint?: string; error?: string; optional?: boolean };
@@ -45,6 +45,20 @@ export function Field({ label, hint, error, optional, className, type, ...props 
           {note}
         </p>
       )}
+    </div>
+  );
+}
+
+export function SelectField({ label, children, className, ...props }: ComponentProps<"select"> & { label: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold">
+        {label}
+      </label>
+      <select id={id} className={inputStyle} {...props}>
+        {children}
+      </select>
     </div>
   );
 }

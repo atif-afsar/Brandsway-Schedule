@@ -3,6 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, messageOf } from "@/lib/api";
 
+export function without(fields: Record<string, string>, event: FormEvent<HTMLFormElement>) {
+  const { name } = event.target as HTMLInputElement;
+  if (!(name in fields)) return fields;
+  const rest = { ...fields };
+  delete rest[name];
+  return rest;
+}
+
 /** Runs a form: blocks double taps, and turns failures into field notes or one message. */
 export function useSubmit(work: (form: FormData) => Promise<void>) {
   const [busy, setBusy] = useState(false);
@@ -27,5 +35,7 @@ export function useSubmit(work: (form: FormData) => Promise<void>) {
     }
     setBusy(false);
   }
-  return { onSubmit, busy, error, fields };
+  /** Clears a field's note as soon as it is edited. */
+  const onChange = (event: FormEvent<HTMLFormElement>) => setFields((all) => without(all, event));
+  return { onSubmit, onChange, busy, error, fields };
 }

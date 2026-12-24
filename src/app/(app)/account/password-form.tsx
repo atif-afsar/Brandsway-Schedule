@@ -11,13 +11,13 @@ import { PASSWORD_MIN } from "@/lib/schemas";
 
 export function PasswordForm({ email }: { email: string }) {
   const [round, setRound] = useState(0);
-  const { onSubmit, busy, error, fields } = useSubmit(async (form) => {
+  const { onSubmit, onChange, busy, error, fields } = useSubmit(async (form) => {
     await api("POST", "/api/account/password", Object.fromEntries(form));
     toast.success("Password changed");
     setRound((value) => value + 1); // Clears both boxes.
   });
   return (
-    <form key={round} onSubmit={onSubmit} method="post" noValidate className="space-y-5">
+    <form key={round} onSubmit={onSubmit} onChange={onChange} method="post" noValidate className="space-y-5">
       {/* Helps password managers save the new password against the right account. */}
       <input type="hidden" autoComplete="username" value={email} readOnly />
       <Field label="Current password" name="current" type="password" autoComplete="current-password" error={fields.current} />

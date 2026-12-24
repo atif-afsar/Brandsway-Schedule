@@ -1,29 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { DEMO_PASSWORD } from "../../scripts/demo-lib";
-
-async function signIn(page: Page, person: string, password = DEMO_PASSWORD) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(`${person}@example.com`);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
-const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { level: 1, name });
-
-/** Every screen must fit its width and give fingers enough room. */
-async function checkLayout(page: Page) {
-  const report = await page.evaluate(() => {
-    const small = [...document.querySelectorAll<HTMLElement>("button, a[href], input:not([type=checkbox]):not([type=hidden]), [role=menuitem]")]
-      .filter((el) => el.checkVisibility() && !el.closest(".sr-only, [data-sonner-toaster], nextjs-portal"))
-      .map((el) => ({ name: el.getAttribute("aria-label") ?? el.innerText, height: el.getBoundingClientRect().height }))
-      .filter((el) => el.height < 43.5);
-    return { overflow: document.documentElement.scrollWidth - window.innerWidth, small };
-  });
-  expect(report).toEqual({ overflow: 0, small: [] });
-}
+import { checkLayout, heading, signIn } from "./helpers";
 
 test("each role lands on its own page and sees only its own menu", async ({ page }, info) => {
   const expected = {
-    owner: ["Dashboard", ["Content", "Clients", "Payments", "Import", "Team"]],
+    owner: ["Dashboard", ["Content", "My tasks", "Clients", "Payments", "Import", "Team"]],
     manager: ["Content", ["My tasks", "Clients", "Import"]],
     hr: ["Clients", ["Payments", "Import"]],
     creator: ["My tasks", []],

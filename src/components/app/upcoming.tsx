@@ -6,7 +6,7 @@ import { PageHeader } from "./page-header";
 import { StatusBadge } from "./status-badge";
 
 type UpcomingPage = keyof typeof text.upcoming;
-const PHASE: Record<UpcomingPage, number> = { clients: 2, content: 3, tasks: 3, payments: 4, dashboard: 5, import: 7 };
+const PHASE: Record<UpcomingPage, number> = { content: 3, tasks: 3, payments: 4, dashboard: 5, import: 7 };
 
 /** Stands in for a screen that a later build phase delivers. Access rules already apply. */
 export async function Upcoming({ page }: { page: UpcomingPage & PageKey }) {

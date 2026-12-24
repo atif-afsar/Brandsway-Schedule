@@ -13,12 +13,15 @@ export type Member = {
 export const PAGES = {
   dashboard: { href: "/dashboard", roles: ["owner"] },
   content: { href: "/content", roles: ["owner", "manager"] },
-  tasks: { href: "/my-tasks", roles: ["creator", "manager"] },
+  tasks: { href: "/my-tasks", roles: ["owner", "creator", "manager"] },
   clients: { href: "/clients", roles: ["owner", "manager", "hr"] },
   payments: { href: "/payments", roles: ["owner", "hr"] },
   import: { href: "/import", roles: ["owner", "manager", "hr"] },
   team: { href: "/team", roles: ["owner"] },
 } as const satisfies Record<string, { href: string; roles: readonly Role[] }>;
+
+/** Owner and HR only. The database enforces the same rule. */
+export const canSeeMoney = (roles: readonly Role[]) => roles.includes("owner") || roles.includes("hr");
 
 export type PageKey = keyof typeof PAGES;
 

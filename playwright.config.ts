@@ -17,6 +17,6 @@ export default defineConfig({
     command: "node scripts/start.mjs",
     url: `${url}/login`,
     // The test copy of the database, never the one used for local work.
-    env: { PORT: String(port), APP_URL: url, DATABASE_URL: "postgres://brandsway_app:local-only@127.0.0.1:54329/brandsway_test" },
+    env: { UPLOADS_DIR: ".data/test-uploads", PORT: String(port), APP_URL: url, DATABASE_URL: "postgres://brandsway_app:local-only@127.0.0.1:54329/brandsway_test" },
   },
 });

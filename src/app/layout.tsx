@@ -17,7 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${anek.variable} antialiased`}>
       <body className="font-sans">
         {children}
-        <Toaster position="top-center" toastOptions={{ className: "!font-sans !text-[15px] !text-ink !rounded-xl !border-line" }} />
+        <Toaster position="bottom-center" mobileOffset={{ bottom: 80 }} toastOptions={{ className: "!font-sans !text-[15px] !text-ink !rounded-xl !border-line" }} />
       </body>
     </html>
   );

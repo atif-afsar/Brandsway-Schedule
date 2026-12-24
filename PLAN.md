@@ -1,6 +1,6 @@
 # Build Plan: Agency Content & Client Management System
 
-Based on [prd.md](prd.md), version 1.0. Status: **hosting decided: everything on the owner's Hostinger VPS, no Supabase. Phase 1 is built and tested on the local computer. Nothing is on the VPS yet.**
+Based on [prd.md](prd.md), version 1.0. Status: **hosting decided: everything on the owner's Hostinger VPS, no Supabase. Phases 1 and 2 are built and tested on the local computer. Nothing is on the VPS yet.**
 
 ## 1. What we are building
 
@@ -77,11 +77,11 @@ This replaces Supabase from PRD section 13. Supabase can be self-hosted, but it 
 - Price step visible only to owner and HR
 
 **Done when**
-- [ ] 12 Nov start gives a 12 Dec end; a post on 12 Dec belongs to the next cycle
-- [ ] Day-30 client moves 30 Jan → 28 Feb → 30 Mar
-- [ ] 8 posts + 4 reels + 1 carousel creates exactly 13 slots
-- [ ] The database rejects overlapping cycles
-- [ ] A new client can be set up in under 3 minutes
+- [x] 12 Nov start gives a 12 Dec end; a post on 12 Dec belongs to the next cycle
+- [x] Day-30 client moves 30 Jan → 28 Feb → 30 Mar
+- [x] 8 posts + 4 reels + 1 carousel creates exactly 13 slots
+- [x] The database rejects overlapping cycles
+- [x] A new client can be set up in under 3 minutes
 
 ### Phase 3: Content workflow
 **Build**
@@ -185,6 +185,10 @@ The PRD does not fully settle these. I will use the default unless you change it
 | 10 | The billing day after a paused client resumes | The owner picks a new start date, which becomes the billing day |
 | 11 | HR may see post counts, but post content is not mentioned | HR sees counts and dates only |
 | 12 | Who may give a discount | Owner and HR, same as price. Always recorded in history |
+
+**Decided by the owner on 24 Dec 2026:** Owner and Manager are one role, shown as "Owner / Manager", with full access. "Social manager" stays as a separate, limited role that cannot see prices.
+
+**Chosen in Phase 2:** when a client is added part-way through a month, slots are placed from today, so none start out late.
 
 I will also use all eight defaults in PRD section 16.
 

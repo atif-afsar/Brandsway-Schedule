@@ -1,0 +1,73 @@
+import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ClientLogo } from "@/components/clients/client-logo";
+import { endsIn, today } from "@/lib/dates";
+import { text } from "@/lib/text";
+import { cn } from "@/lib/utils";
+import { getClient, listClientActivity, listSlots } from "@/server/clients";
+import { isId } from "@/server/http";
+import { requirePage } from "@/server/session";
+import { ActivityTab } from "./activity-tab";
+import { ContentTab } from "./content-tab";
+import { DetailsTab } from "./details-tab";
+
+export const metadata: Metadata = { title: text.pages.clients };
+
+const TABS = { content: "Content", details: "Details", activity: "Activity" } as const;
+type Tab = keyof typeof TABS;
+
+export default async function ClientPage({ params, searchParams }: PageProps<"/clients/[id]">) {
+  const member = await requirePage("clients");
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const client = isId(id) ? await getClient(member, id) : null;
+  if (!client) notFound();
+
+  const tab: Tab = typeof query.tab === "string" && Object.hasOwn(TABS, query.tab) ? (query.tab as Tab) : "content";
+  const now = today();
+  const active = client.cycles.find((cycle) => cycle.status === "active");
+  const cycle = client.cycles.find((item) => item.id === query.cycle) ?? active ?? client.cycles[0];
+  const seesPosts = member.roles.includes("owner") || member.roles.includes("manager");
+
+  return (
+    <>
+      <Link href="/clients" className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium text-ink-soft hover:text-ink">
+        <ArrowLeft className="size-4.5" aria-hidden /> Clients
+      </Link>
+      <header className="mt-1 mb-5 flex items-center gap-4">
+        <ClientLogo name={client.name} logo={client.logo} className="size-16 rounded-2xl text-xl" />
+        <div className="min-w-0">
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight break-words sm:text-[2rem]">{client.name}</h1>
+          <p className="text-ink-soft">
+            {client.status !== "active"
+              ? text.clientStatus[client.status]
+              : active
+                ? `Renews ${endsIn(active.end, now)}`
+                : "No active month"}
+          </p>
+        </div>
+      </header>
+      <nav aria-label="Client pages" className="mb-6 flex gap-1 border-b">
+        {(Object.keys(TABS) as Tab[]).map((key) => (
+          <Link
+            key={key}
+            href={`/clients/${id}${key === "content" ? "" : `?tab=${key}`}`}
+            aria-current={tab === key ? "page" : undefined}
+            className={cn(
+              "-mb-px flex min-h-11 items-center border-b-2 px-3.5 font-semibold transition-colors",
+              tab === key ? "border-brand text-ink" : "border-transparent text-ink-faint hover:text-ink",
+            )}
+          >
+            {TABS[key]}
+          </Link>
+        ))}
+      </nav>
+      {tab === "content" && (
+        <ContentTab client={client} cycle={cycle} slots={cycle && seesPosts ? await listSlots(member, cycle.id) : null} now={now} />
+      )}
+      {tab === "details" && <DetailsTab client={client} />}
+      {tab === "activity" && <ActivityTab entries={await listClientActivity(member, id)} />}
+    </>
+  );
+}

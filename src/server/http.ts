@@ -10,6 +10,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   BAD_LOGIN: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  STALE: 409,
   LINK_EXPIRED: 410,
   TOO_MANY_ATTEMPTS: 429,
   UNKNOWN: 500,
@@ -37,11 +38,22 @@ function reply(error: unknown) {
 
 // Next.js passes no params at all to addresses without a [part].
 type Context = { params: Promise<Record<string, string> | undefined> };
+/** Blocks other websites from sending requests with our member's cookie. */
+function checkOrigin(request: Request) {
+  if (request.headers.get("origin") !== new URL(process.env.APP_URL!).origin) throw new Fail("FORBIDDEN");
+}
+
+async function routeId(context: Context): Promise<string> {
+  const id = (await context.params)?.id ?? "";
+  if (id && !isId(id)) throw new Fail("NOT_FOUND");
+  return id;
+}
+export const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+
 type Input<S> = S extends z.ZodType ? z.output<S> : undefined;
 
 async function readBody<S extends z.ZodType | undefined>(request: Request, schema: S): Promise<Input<S>> {
-  // Blocks other websites from sending requests with our member's cookie.
-  if (request.headers.get("origin") !== new URL(process.env.APP_URL!).origin) throw new Fail("FORBIDDEN");
+  checkOrigin(request);
   if (!schema) return undefined as Input<S>;
   const result = schema.safeParse(await request.json().catch(() => null));
   if (!result.success) {
@@ -78,9 +90,30 @@ export function memberRoute<S extends z.ZodType | undefined>(
       const member = await currentMember();
       if (!member) throw new Fail("SIGNED_OUT");
       const input = request.method === "GET" ? (undefined as Input<S>) : await readBody(request, schema);
-      const id = (await context.params)?.id ?? "";
-      if (id && !/^[0-9a-f-]{36}$/i.test(id)) throw new Fail("NOT_FOUND");
-      return NextResponse.json((await work({ input, member, id })) ?? {});
+      return NextResponse.json((await work({ input, member, id: await routeId(context) })) ?? {});
+    } catch (error) {
+      return reply(error);
+    }
+  };
+}
+
+/** An endpoint that receives one file as the raw request body. */
+export function uploadRoute(maxBytes: number, work: (args: { file: Buffer; member: Member; id: string }) => Promise<unknown>) {
+  return async (request: Request, context: Context) => {
+    try {
+      const member = await currentMember();
+      if (!member) throw new Fail("SIGNED_OUT");
+      checkOrigin(request);
+      const id = await routeId(context);
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      // Counted while reading, so an oversized file is dropped instead of filling memory.
+      for await (const chunk of (request.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+        size += chunk.length;
+        if (size > maxBytes) throw new Fail("BAD_IMAGE");
+        chunks.push(chunk);
+      }
+      return NextResponse.json((await work({ file: Buffer.concat(chunks), member, id })) ?? {});
     } catch (error) {
       return reply(error);
     }

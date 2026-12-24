@@ -8,13 +8,13 @@ import { api } from "@/lib/api";
 import { PASSWORD_MIN } from "@/lib/schemas";
 
 export function JoinForm({ token, email, invite }: { token: string; email: string; invite: boolean }) {
-  const { onSubmit, busy, error, fields } = useSubmit(async (form) => {
+  const { onSubmit, onChange, busy, error, fields } = useSubmit(async (form) => {
     await api("POST", "/api/auth/join", { token, password: form.get("password") });
     window.location.assign("/");
     await new Promise(() => {});
   });
   return (
-    <form onSubmit={onSubmit} method="post" noValidate className="space-y-5">
+    <form onSubmit={onSubmit} onChange={onChange} method="post" noValidate className="space-y-5">
       <Field label="Email" type="email" value={email} readOnly autoComplete="username" hint="You'll sign in with this email." />
       <Field
         label="New password"

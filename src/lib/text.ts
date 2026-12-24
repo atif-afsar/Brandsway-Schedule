@@ -1,3 +1,5 @@
+import type { ClientStatus, PaymentMethod, Platform } from "./clients";
+import type { PostType } from "./cycles";
 import type { PageKey, Role } from "./roles";
 import type { PostStatus } from "./status";
 
@@ -6,7 +8,7 @@ export const text = {
   product: "Schedule",
 
   roles: {
-    owner: { name: "Owner", can: "Sees everything, including payments. Manages the team and renewals." },
+    owner: { name: "Owner / Manager", can: "Sees and manages everything: content, clients, payments, renewals and the team." },
     manager: { name: "Social manager", can: "Plans, assigns and approves content for every client. Can't see prices." },
     hr: { name: "HR", can: "Manages clients, prices and payments. Can't see post content." },
     creator: { name: "Creator", can: "Works on the posts assigned to them. Can't see anyone else's." },
@@ -27,10 +29,32 @@ export const text = {
     dashboard: "Every client's content, approvals, month end and payments on one screen.",
     content: "Every client's posts as a table, a calendar or a board.",
     tasks: "The posts assigned to you, with what needs doing first at the top.",
-    clients: "Each client's package, monthly cycle and contacts.",
     payments: "What each client was charged, what they paid and what is still due.",
     import: "Bring in the existing content and payment sheets, with a preview before anything is saved.",
   } satisfies Partial<Record<PageKey, string>>,
+
+  postTypes: {
+    post: { one: "Post", many: "Posts" },
+    reel: { one: "Reel", many: "Reels" },
+    carousel: { one: "Carousel", many: "Carousels" },
+    story: { one: "Story", many: "Stories" },
+    other: { one: "Other", many: "Other" },
+  } satisfies Record<PostType, { one: string; many: string }>,
+
+  platforms: {
+    instagram: "Instagram",
+    facebook: "Facebook",
+    youtube: "YouTube",
+    linkedin: "LinkedIn",
+    x: "X",
+    threads: "Threads",
+    pinterest: "Pinterest",
+    google: "Google Business",
+  } satisfies Record<Platform, string>,
+
+  clientStatus: { active: "Active", paused: "Paused", inactive: "Inactive" } satisfies Record<ClientStatus, string>,
+
+  methods: { upi: "UPI", bank: "Bank transfer", cash: "Cash", cheque: "Cheque", other: "Other" } satisfies Record<PaymentMethod, string>,
 
   status: {
     idea: "Idea",
@@ -46,7 +70,7 @@ export const text = {
   errors: {
     FORBIDDEN: "You don't have permission to do that.",
     SIGNED_OUT: "You've been signed out. Sign in again to continue.",
-    NOT_FOUND: "That person is no longer on the list. Refresh the page.",
+    NOT_FOUND: "That's no longer here. Refresh the page.",
     BAD_LOGIN: "That email and password don't match. Check both and try again.",
     TOO_MANY_ATTEMPTS: "Too many attempts. Wait 15 minutes, then try again.",
     LINK_EXPIRED: "This link has expired or was already used. Ask the owner for a new one.",
@@ -55,6 +79,15 @@ export const text = {
     LAST_OWNER: "The agency needs at least one owner. Make someone else an owner first.",
     CANNOT_DEACTIVATE_SELF: "You can't deactivate your own account.",
     NOT_ACTIVE: "This account is deactivated. Reactivate it first.",
+    CLIENT_EXISTS: "You already have a client with this name.",
+    PACKAGE_REQUIRED: "Add at least one post to the package.",
+    CYCLE_ENDED: "This month has already ended. Choose dates that include today or later.",
+    SLOTS_MISMATCH: "The post slots didn't match the package. Try again.",
+    STALE: "Someone else changed this while you were editing. Close this and reopen it to see their changes.",
+    NO_CYCLE: "This client has no active month, so there is nothing to price yet.",
+    BAD_DUE_DATE: "Choose a due date within a year of the month's start.",
+    PRICE_BELOW_DISCOUNT: "The price can't be less than the discount already given.",
+    BAD_IMAGE: "That file isn't a photo we can read. Use a JPG, PNG or WebP up to 5 MB.",
     CHECK_FIELDS: "Check the highlighted fields.",
     UNKNOWN: "Something went wrong on our side. Try again.",
     OFFLINE: "Couldn't reach the server. Check your internet and try again.",
