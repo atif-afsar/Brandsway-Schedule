@@ -1,11 +1,11 @@
 import "server-only";
 import type { ActivityEntry, ClientRow, ClientStatus, ClientView, CycleView, Platform, Profile } from "@/lib/clients";
-import type { Package, PostType, Slot } from "@/lib/cycles";
+import type { Package, PostType } from "@/lib/cycles";
 import { canSeeMoney, type Member } from "@/lib/roles";
-import { asMember, type Db } from "./db";
+import { asMember } from "./db";
 
 /** The version in the address changes with the picture, so browsers can keep it for a long time. */
-const logoUrl = (id: string, file: string | null) => (file ? `/api/clients/${id}/logo?v=${file.slice(0, 8)}` : null);
+export const logoUrl = (id: string, file: string | null) => (file ? `/api/clients/${id}/logo?v=${file.slice(0, 8)}` : null);
 
 /** Database field names for a client's profile. */
 export const profileRow = (p: Profile) => ({
@@ -123,14 +123,6 @@ export async function getClient(member: Member, id: string): Promise<ClientView 
 }
 
 /** Empty for HR, who may see counts but not posts. */
-export const listSlots = (member: Member, cycleId: string) =>
-  asMember(member.id, (db: Db) =>
-    db<Slot & { id: string; topic: string | null }>(
-      "select id, type, topic, publish_date as date from posts where cycle_id = $1 and status <> 'cancelled' order by publish_date, type",
-      [cycleId],
-    ),
-  );
-
 export async function listClientActivity(member: Member, id: string): Promise<ActivityEntry[]> {
   const rows = await asMember(member.id, (db) =>
     db<Omit<ActivityEntry, "at"> & { at: Date }>(

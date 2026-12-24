@@ -91,12 +91,12 @@ This replaces Supabase from PRD section 13. Supabase can be self-hosted, but it 
 - Status rules, manual corrections, late and at-risk flags, live updates, edit-conflict warning
 
 **Done when**
-- [ ] A post goes from idea to posted
-- [ ] Status changes in one tap from table, board and My Tasks
-- [ ] `changes_needed` cannot be saved without a comment
-- [ ] Editing an approved caption or creative returns the post to internal review
-- [ ] Every status change records who, when, old value and new value
-- [ ] Another user sees a change within 5 seconds
+- [x] A post goes from idea to posted
+- [x] Status changes in one tap from table, board and My Tasks
+- [x] `changes_needed` cannot be saved without a comment
+- [x] Editing an approved caption or creative returns the post to internal review
+- [x] Every status change records who, when, old value and new value
+- [x] Another user sees a change within 5 seconds
 
 ### Phase 4: Payments and month end
 **Build**

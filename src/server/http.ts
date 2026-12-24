@@ -11,6 +11,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   STALE: 409,
+  NEEDS_RECHECK: 409,
   LINK_EXPIRED: 410,
   TOO_MANY_ATTEMPTS: 429,
   UNKNOWN: 500,
@@ -98,7 +99,7 @@ export function memberRoute<S extends z.ZodType | undefined>(
 }
 
 /** An endpoint that receives one file as the raw request body. */
-export function uploadRoute(maxBytes: number, work: (args: { file: Buffer; member: Member; id: string }) => Promise<unknown>) {
+export function uploadRoute(maxBytes: number, work: (args: { file: Buffer; member: Member; id: string; query: URLSearchParams }) => Promise<unknown>) {
   return async (request: Request, context: Context) => {
     try {
       const member = await currentMember();
@@ -113,7 +114,7 @@ export function uploadRoute(maxBytes: number, work: (args: { file: Buffer; membe
         if (size > maxBytes) throw new Fail("BAD_IMAGE");
         chunks.push(chunk);
       }
-      return NextResponse.json((await work({ file: Buffer.concat(chunks), member, id })) ?? {});
+      return NextResponse.json((await work({ file: Buffer.concat(chunks), member, id, query: new URL(request.url).searchParams })) ?? {});
     } catch (error) {
       return reply(error);
     }

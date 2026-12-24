@@ -18,7 +18,7 @@ export function Dialog({ open, onOpenChange, title, description, children }: Pro
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
       <Radix.Portal>
-        <Radix.Overlay className="fixed inset-0 z-40 grid animate-fade items-end overflow-y-auto bg-ink/45 sm:place-items-center sm:p-6">
+        <Radix.Overlay className="fixed inset-0 z-50 grid animate-fade items-end overflow-y-auto bg-ink/45 sm:place-items-center sm:p-6">
           <Radix.Content
             className="relative z-50 max-h-[92dvh] w-full animate-rise overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-pop focus:outline-none sm:max-h-none sm:max-w-lg sm:rounded-3xl sm:p-7"
             {...(description ? {} : { "aria-describedby": undefined })}

@@ -4,10 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClientLogo } from "@/components/clients/client-logo";
 import { endsIn, today } from "@/lib/dates";
+import { managesPosts } from "@/lib/roles";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
-import { getClient, listClientActivity, listSlots } from "@/server/clients";
+import { getClient, listClientActivity } from "@/server/clients";
 import { isId } from "@/server/http";
+import { listChoices, listCyclePosts } from "@/server/posts";
 import { requirePage } from "@/server/session";
 import { ActivityTab } from "./activity-tab";
 import { ContentTab } from "./content-tab";
@@ -28,7 +30,11 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/c
   const now = today();
   const active = client.cycles.find((cycle) => cycle.status === "active");
   const cycle = client.cycles.find((item) => item.id === query.cycle) ?? active ?? client.cycles[0];
-  const seesPosts = member.roles.includes("owner") || member.roles.includes("manager");
+  // HR sees how many posts there are, but not the posts.
+  const work =
+    tab === "content" && cycle && managesPosts(member.roles)
+      ? await Promise.all([listCyclePosts(member, cycle.id), listChoices(member)]).then(([posts, choices]) => ({ posts, ...choices }))
+      : null;
 
   return (
     <>
@@ -63,9 +69,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/c
           </Link>
         ))}
       </nav>
-      {tab === "content" && (
-        <ContentTab client={client} cycle={cycle} slots={cycle && seesPosts ? await listSlots(member, cycle.id) : null} now={now} />
-      )}
+      {tab === "content" && <ContentTab client={client} cycle={cycle} work={work} now={now} />}
       {tab === "details" && <DetailsTab client={client} />}
       {tab === "activity" && <ActivityTab entries={await listClientActivity(member, id)} />}
     </>

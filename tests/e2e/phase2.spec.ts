@@ -61,9 +61,11 @@ test("owner adds a client with a logo, package, dates and price", async ({ page 
 
   await expect(heading(page, name)).toBeVisible();
   await expect(page.getByText("0 of 8 posted")).toBeVisible();
-  await expect(page.locator("table svg")).toHaveCount(13);
   const last = longDay(addDays(cycleEnd(today()), -1));
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(`${shortDay(today())} to ${last}`);
+  await expect(page.getByRole("heading", { level: 2, name: `${shortDay(today())} to ${last}` })).toBeVisible();
+  await page.getByRole("button", { name: "Table" }).click();
+  await expect(page.getByRole("button", { name: "Status: Idea. Change" }).filter({ visible: true })).toHaveCount(13);
+  await page.getByRole("button", { name: "Calendar" }).click();
   await checkLayout(page);
   await page.screenshot({ path: info.outputPath("client.png"), fullPage: true, ...shot });
   const logo = page.locator("header img");

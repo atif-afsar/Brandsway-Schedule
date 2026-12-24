@@ -17,6 +17,8 @@ async function main() {
     port: Number(url.port),
     persistent: true,
     initdbFlags: ["--encoding=UTF8", "--locale=C"],
+    // Much faster tests. Safe only because this database holds nothing but demo data.
+    postgresFlags: ["-c", "fsync=off", "-c", "full_page_writes=off", "-c", "synchronous_commit=off"],
     onLog: () => {},
   });
   if (!existsSync(".data/postgres/PG_VERSION")) await server.initialise();

@@ -18,6 +18,27 @@ export const shortDay = (date: string) => `${Number(date.slice(8))} ${MONTHS[Num
 /** 24 Dec 2026 */
 export const longDay = (date: string) => `${shortDay(date)} ${date.slice(0, 4)}`;
 
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Thu 24 Dec */
+export const dayName = (date: string) => `${DAYS[weekday(date)]} ${shortDay(date)}`;
+const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2026-12" to December 2026 */
+export const monthName = (month: string) => `${LONG_MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+export function addMonths(month: string, count: number): string {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7);
+}
+
+const moment = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Kolkata",
+});
+/** 24 Dec, 1:45 pm */
+export const formatMoment = (value: string) => moment.format(new Date(value));
+
 /** "6 days (30 Dec)", counting from today. */
 export function endsIn(end: string, now = today()): string {
   const days = daysBetween(now, end);

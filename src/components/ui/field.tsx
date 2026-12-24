@@ -62,3 +62,27 @@ export function SelectField({ label, children, className, ...props }: ComponentP
     </div>
   );
 }
+
+export function TextAreaField({ label, hint, error, className, ...props }: ComponentProps<"textarea"> & { label: string; hint?: string; error?: string }) {
+  const id = useId();
+  const note = error ?? hint;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className={cn(inputStyle, "h-auto py-3 leading-relaxed")}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={note ? `${id}-note` : undefined}
+        {...props}
+      />
+      {note && (
+        <p id={`${id}-note`} className={cn("mt-1.5 text-sm", error ? "font-medium text-brand-deep" : "text-ink-faint")}>
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}

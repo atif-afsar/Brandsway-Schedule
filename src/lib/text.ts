@@ -1,5 +1,6 @@
 import type { ClientStatus, PaymentMethod, Platform } from "./clients";
 import type { PostType } from "./cycles";
+import type { TaskSection } from "./posts";
 import type { PageKey, Role } from "./roles";
 import type { PostStatus } from "./status";
 
@@ -27,8 +28,6 @@ export const text = {
   /** Shown on pages that arrive in a later phase. Removed as each one is built. */
   upcoming: {
     dashboard: "Every client's content, approvals, month end and payments on one screen.",
-    content: "Every client's posts as a table, a calendar or a board.",
-    tasks: "The posts assigned to you, with what needs doing first at the top.",
     payments: "What each client was charged, what they paid and what is still due.",
     import: "Bring in the existing content and payment sheets, with a preview before anything is saved.",
   } satisfies Partial<Record<PageKey, string>>,
@@ -67,6 +66,17 @@ export const text = {
     cancelled: "Cancelled",
   } satisfies Record<PostStatus, string>,
 
+  flags: { late: "Late", risk: "At risk", waiting: "Client waiting" },
+
+  tasks: {
+    changes: "Changes needed",
+    late: "Late",
+    today: "Today",
+    week: "Next 7 days",
+    later: "Later",
+    review: "Waiting for review",
+  } satisfies Record<TaskSection, string>,
+
   errors: {
     FORBIDDEN: "You don't have permission to do that.",
     SIGNED_OUT: "You've been signed out. Sign in again to continue.",
@@ -83,7 +93,12 @@ export const text = {
     PACKAGE_REQUIRED: "Add at least one post to the package.",
     CYCLE_ENDED: "This month has already ended. Choose dates that include today or later.",
     SLOTS_MISMATCH: "The post slots didn't match the package. Try again.",
-    STALE: "Someone else changed this while you were editing. Close this and reopen it to see their changes.",
+    STALE: "Someone else changed this first. Check the latest version, then try again.",
+    NO_CYCLE_FOR_DATE: "This client has no month that covers that date.",
+    CANNOT_ASSIGN: "That person can't be given posts. Choose someone active.",
+    STEP_NOT_ALLOWED: "Your role can't make that change.",
+    COMMENT_REQUIRED: "Say what needs to change.",
+    NEEDS_RECHECK: "This post will go back to internal review.",
     NO_CYCLE: "This client has no active month, so there is nothing to price yet.",
     BAD_DUE_DATE: "Choose a due date within a year of the month's start.",
     PRICE_BELOW_DISCOUNT: "The price can't be less than the discount already given.",

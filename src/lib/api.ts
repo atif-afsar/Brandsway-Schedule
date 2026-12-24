@@ -10,14 +10,14 @@ export class ApiError extends Error {
 }
 
 /** Calls our own API from the browser. Always fails with an ApiError that is safe to show. */
-export async function api<T = unknown>(method: "POST" | "PATCH", path: string, body: unknown = {}): Promise<T> {
+export async function api<T = unknown>(method: "GET" | "POST" | "PATCH", path: string, body: unknown = {}): Promise<T> {
   const file = body instanceof Blob;
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       headers: { "Content-Type": file ? "application/octet-stream" : "application/json" },
-      body: file ? body : JSON.stringify(body),
+      body: method === "GET" ? undefined : file ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError("OFFLINE");

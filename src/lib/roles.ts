@@ -23,6 +23,9 @@ export const PAGES = {
 /** Owner and HR only. The database enforces the same rule. */
 export const canSeeMoney = (roles: readonly Role[]) => roles.includes("owner") || roles.includes("hr");
 
+/** Can plan, assign and approve any post. Creators work only on their own. */
+export const managesPosts = (roles: readonly Role[]) => roles.includes("owner") || roles.includes("manager");
+
 export type PageKey = keyof typeof PAGES;
 
 export function canOpen(roles: readonly Role[], page: PageKey): boolean {

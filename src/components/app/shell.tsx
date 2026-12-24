@@ -14,6 +14,7 @@ import { PAGES, pagesFor, type Member, type PageKey } from "@/lib/roles";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
+import { useLiveRefresh } from "./live";
 import { Avatar, roleNames } from "./person";
 
 const ICONS: Record<PageKey, LucideIcon> = {
@@ -51,6 +52,7 @@ function AccountItems() {
 }
 
 export function Shell({ member, children }: { member: Member; children: ReactNode }) {
+  useLiveRefresh();
   const path = usePathname();
   const pages = pagesFor(member.roles);
   const isOpen = (page: PageKey) => path === PAGES[page].href || path.startsWith(`${PAGES[page].href}/`);
@@ -127,7 +129,7 @@ export function Shell({ member, children }: { member: Member; children: ReactNod
             <AccountItems />
           </Menu>
         </div>
-        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-6 pb-28 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-[84rem] px-4 pt-6 pb-28 focus:outline-none sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

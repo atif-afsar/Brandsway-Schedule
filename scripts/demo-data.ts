@@ -24,10 +24,48 @@ async function addDemoClients(db: Client, owner: string) {
       pack,
       start,
       end,
-      JSON.stringify(spreadSlots(pack, start, end, now)),
+      JSON.stringify(spreadSlots(pack, start, end, start)),
       { price_paise: price && price * 100, due_date: start },
     ]);
     await db.query("commit");
+  }
+}
+
+const TOPICS = [
+  "Meet the team", "Weekend offer", "Behind the scenes", "Customer story", "Three quick tips", "New Year greeting",
+  "Before and after", "Frequently asked questions", "How it is made", "Festive hours", "This month's favourite", "Myth or fact",
+];
+
+/** Moves the demo posts along, so every status, late work and unassigned work can be seen. */
+async function addDemoWork(db: Client, team: string[], reviewer: string) {
+  const now = today();
+  const { rows } = await db.query<{ id: string; publish_date: string }>(
+    "select id, publish_date::text from posts where topic is null order by publish_date, id",
+  );
+  const past = ["posted", "posted", "posted", "posted", "posted", "posted", "approved", "in_progress"];
+  const soon = ["approved", "sent_to_client", "internal_review", "changes_needed", "in_progress", "idea"];
+  for (const [index, post] of rows.entries()) {
+    const later = post.publish_date > addDays(now, 9);
+    const status = post.publish_date < now ? past[index % past.length] : later ? "idea" : soon[index % soon.length];
+    await db.query(
+      `update posts set status = $2, topic = $3, assignee_id = $4, caption = $5, live_url = $6,
+         status_changed_at = now() - ($7 || ' hours')::interval where id = $1`,
+      [
+        post.id,
+        status,
+        later && index % 3 === 0 ? null : TOPICS[index % TOPICS.length],
+        later && index % 4 === 0 ? null : team[index % team.length],
+        status === "idea" ? null : "Demo caption for this post.",
+        status === "posted" ? "https://www.instagram.com/" : null,
+        (index % 5) * 9,
+      ],
+    );
+    if (status === "changes_needed")
+      await db.query(
+        `insert into post_comments (agency_id, post_id, author_id, body)
+         select agency_id, id, $2, 'Please make the heading larger and use the new logo.' from posts where id = $1`,
+        [post.id, reviewer],
+      );
   }
 }
 
@@ -38,6 +76,7 @@ async function main() {
   await db.connect();
   const { people } = await loadDemo(db);
   await addDemoClients(db, people.owner);
+  await addDemoWork(db, [people.creator, people.creator2, people.both], people.manager);
   await db.end();
   console.log(`Demo data loaded. Sign in as owner@, manager@, hr@ or creator@example.com with "${DEMO_PASSWORD}".`);
 }

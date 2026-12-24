@@ -4,17 +4,19 @@ import { DropdownMenu } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export function Menu({ trigger, children, side }: { trigger: ReactNode; children: ReactNode; side?: "top" | "bottom" }) {
+type MenuProps = { trigger: ReactNode; children: ReactNode; side?: "top" | "bottom"; align?: "start" | "end" };
+
+export function Menu({ trigger, children, side, align = "end" }: MenuProps) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           side={side}
-          align="end"
+          align={align}
           sideOffset={6}
           collisionPadding={12}
-          className="z-30 min-w-56 animate-fade rounded-2xl border border-line bg-surface p-1.5 shadow-pop"
+          className="z-60 max-h-(--radix-dropdown-menu-content-available-height) min-w-56 overflow-y-auto animate-fade rounded-2xl border border-line bg-surface p-1.5 shadow-pop"
         >
           {children}
         </DropdownMenu.Content>
