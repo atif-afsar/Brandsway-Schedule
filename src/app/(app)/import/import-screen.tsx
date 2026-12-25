@@ -11,14 +11,16 @@ import type { Person } from "@/lib/posts";
 import { MAX_SHEET_BYTES, readFile } from "@/lib/read-file";
 import { CONTENT_FIELDS, headings, matchColumns, PAYMENT_FIELDS, type Columns, type Grid } from "@/lib/sheet";
 import { cn } from "@/lib/utils";
+import { readTracker } from "@/lib/tracker";
 import type { ImportClient } from "@/server/import";
 import { CalendarImport } from "./calendar-import";
 import { PaymentImport } from "./payment-import";
+import { TrackerImport } from "./tracker-import";
 
-type Kind = "content" | "payments";
+type Kind = "content" | "payments" | "tracker";
 type Props = { content: boolean; money: boolean; clients: ImportClient[]; people: Person[]; known: KnownClient[]; now: string };
 
-const has = (grid: Grid, kind: Kind) => {
+const has = (grid: Grid, kind: "content" | "payments") => {
   const { columns } = kind === "content" ? matchColumns(grid, CONTENT_FIELDS) : matchColumns(grid, PAYMENT_FIELDS);
   return kind === "content" ? "type" in columns && columns.type >= 0 && columns.date >= 0 : "client" in columns && columns.client >= 0 && columns.start >= 0;
 };
@@ -38,14 +40,15 @@ export function ImportScreen({ content, money, clients, people, known, now }: Pr
     setReading(true);
     try {
       const grids = await readFile(picked);
-      const calendar = grids.some((grid) => has(grid, "content"));
+      const tracker = grids.findIndex((grid) => readTracker(grid, now)?.length);
+      const calendar = tracker < 0 && grids.some((grid) => has(grid, "content"));
       const payments = grids.findIndex((grid) => has(grid, "payments"));
       if (!grids.length) setProblem("This file has no rows in it.");
       else if (calendar && !content) setProblem("This is a content calendar. Ask the owner or social manager to import it.");
-      else if (!calendar && !money) setProblem(payments >= 0 ? "This is a payment sheet. Ask the owner or HR to import it." : "No content calendar was found in this file. Each tab needs a Date and a Post type column.");
+      else if (!calendar && !money) setProblem(tracker >= 0 || payments >= 0 ? "This is a payment sheet. Ask the owner or HR to import it." : "No content calendar was found in this file. Each tab needs a Date and a Post type column.");
       else {
-        setFile({ name: picked.name, grids, kind: calendar ? "content" : "payments" });
-        setTab(Math.max(payments, 0));
+        setFile({ name: picked.name, grids, kind: tracker >= 0 ? "tracker" : calendar ? "content" : "payments" });
+        setTab(Math.max(tracker, payments, 0));
       }
     } catch {
       setProblem("This file couldn't be read. Download it again as .xlsx, then try once more.");
@@ -81,6 +84,8 @@ export function ImportScreen({ content, money, clients, people, known, now }: Pr
           </div>
           {file.kind === "content" ? (
             <CalendarImport grids={file.grids} fileName={file.name} clients={clients} people={people} now={now} />
+          ) : file.kind === "tracker" ? (
+            <TrackerImport key={tab} grids={file.grids} tab={tab} known={known} now={now} />
           ) : (
             grid && (
               <Matched key={tab} grid={grid} fields={PAYMENT_FIELDS}>

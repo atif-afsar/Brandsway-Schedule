@@ -52,7 +52,7 @@ export const text = {
   payStatus: { overdue: "Overdue", part: "Part paid", due: "Due", unset: "Price not set", paid: "Paid" } satisfies Record<PayStatus, string>,
 
   status: {
-    idea: "Idea",
+    idea: "Not started",
     in_progress: "In progress",
     internal_review: "Internal review",
     sent_to_client: "Sent to client",

@@ -1,18 +1,19 @@
 "use client";
 
-import { Download, IndianRupee, Plus } from "lucide-react";
+import { Download, FileSpreadsheet, IndianRupee, Plus } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { ClientLogo } from "@/components/clients/client-logo";
-import { monthOf, PaymentDialog } from "@/components/payments/dialogs";
+import { ChargeDialog, monthOf, PaymentDialog } from "@/components/payments/dialogs";
 import { Balance, PayBadge } from "@/components/payments/pay-status";
 import { Button } from "@/components/ui/button";
 import { inputStyle } from "@/components/ui/field";
 import { addDays, longDay, monthName } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { PAY_STATUSES, payState, totalDue, type Charge, type PayStatus } from "@/lib/payments";
+import { PAY_STATUSES, payState, totalDue, withoutOldUnpriced, type Charge, type PayStatus } from "@/lib/payments";
 import { saveFile } from "@/lib/read-file";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -20,13 +21,16 @@ import { cn } from "@/lib/utils";
 const PAGE = 50;
 
 export function PaymentList({ charges, now }: { charges: Charge[]; now: string }) {
-  const [status, setStatus] = useState<PayStatus | "all">("all");
+  const asked = useSearchParams().get("status");
+  const [status, setStatus] = useState<PayStatus | "all">(PAY_STATUSES.find((key) => key === asked) ?? "all");
   const [client, setClient] = useState("");
   const [month, setMonth] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [paying, setPaying] = useState<Charge>();
+  const [pricing, setPricing] = useState<Charge>();
 
-  const scope = charges.filter((charge) => (!client || charge.clientId === client) && (!month || charge.start.startsWith(month)));
+  // Choosing a client or month shows everything, old months without a price too.
+  const scope = (client || month ? charges : withoutOldUnpriced(charges)).filter((charge) => (!client || charge.clientId === client) && (!month || charge.start.startsWith(month)));
   const withState = scope.map((charge) => ({ charge, ...payState(charge, now) }));
   // What needs collecting comes first. The list already runs from newest to oldest.
   const shown = withState
@@ -97,14 +101,21 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
           </>
         }
         action={
-          <Button look="plain" onClick={exportFile} disabled={!shown.length}>
-            <Download aria-hidden /> Export to Excel
-          </Button>
+          <div className="flex flex-wrap gap-2 max-sm:w-full">
+            <Button asChild look="plain" className="max-sm:flex-1">
+              <Link href="/import">
+                <FileSpreadsheet aria-hidden /> Import sheet
+              </Link>
+            </Button>
+            <Button look="plain" onClick={exportFile} disabled={!shown.length} className="max-sm:flex-1">
+              <Download aria-hidden /> Export
+            </Button>
+          </div>
         }
       />
       <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div role="group" aria-label="Payment status" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
-          {(["all", ...PAY_STATUSES] as const).map((key) => (
+          {(["all", ...PAY_STATUSES] as const).filter((key) => key === "all" || key === status || withState.some((row) => row.status === key)).map((key) => (
             <button
               key={key}
               aria-pressed={status === key}
@@ -127,7 +138,7 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
         {shown.slice(0, limit).map(({ charge, status: state }) => (
           <li
             key={charge.cycleId}
-            className="grid grid-cols-2 items-center gap-x-4 gap-y-3 max-lg:rounded-2xl max-lg:border max-lg:bg-surface max-lg:p-4 lg:grid-cols-[minmax(0,1.6fr)_8.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_9rem] lg:px-5 lg:py-3"
+            className="grid grid-cols-2 items-center gap-x-4 gap-y-3 max-lg:rounded-2xl max-lg:border max-lg:bg-surface max-lg:p-4 lg:grid-cols-[minmax(0,1.6fr)_8.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_10.5rem] lg:px-5 lg:py-3"
           >
             <Link href={`/clients/${charge.clientId}?tab=payments`} className="col-span-2 flex min-w-0 items-center gap-3 rounded-lg lg:col-span-1">
               <ClientLogo name={charge.clientName} logo={charge.clientLogo} />
@@ -157,12 +168,12 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
             </span>
             <span className="max-lg:col-span-2 lg:text-right">
               {state === "unset" ? (
-                <Button asChild look="plain" className="max-lg:w-full">
-                  <Link href={`/clients/${charge.clientId}?tab=payments`}>Set price</Link>
+                <Button look="plain" className="max-lg:w-full" onClick={() => setPricing(charge)} aria-label={`Set price: ${charge.clientName}, ${monthOf(charge)}`}>
+                  Set price
                 </Button>
               ) : state !== "paid" ? (
                 <Button look="plain" className="px-3.5 max-lg:w-full" onClick={() => setPaying(charge)} aria-label={`Add payment: ${charge.clientName}, ${monthOf(charge)}`}>
-                  <Plus aria-hidden /> Payment
+                  <Plus aria-hidden /> Add payment
                 </Button>
               ) : null}
             </span>
@@ -176,6 +187,7 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
           </Button>
         </div>
       )}
+      {pricing && <ChargeDialog charge={pricing} onClose={() => setPricing(undefined)} />}
       {paying && <PaymentDialog charge={paying} now={now} onClose={() => setPaying(undefined)} />}
     </>
   );

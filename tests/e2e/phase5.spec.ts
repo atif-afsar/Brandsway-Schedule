@@ -39,24 +39,18 @@ test("the owner sees every client, and yesterday's unposted post is late", async
   await expect(clients.getByRole("link", { name: /Sample Clinic/ })).toHaveCount(0);
   await clients.getByLabel("Search clients").fill("");
 
-  // A card filters the client list and can be cleared.
-  const cards = page.getByRole("group", { name: "Show in the client list" });
-  await cards.getByRole("button", { name: /Late posts/ }).click();
-  await expect(cards.getByRole("button", { name: /Late posts/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(row).toBeVisible();
-  await expect(clients.getByRole("link", { name: /Sample Clinic/ })).toHaveCount(0);
-  await clients.getByRole("button", { name: /Late posts/ }).click();
-  await expect(clients.getByRole("link", { name: /Sample Clinic/ })).toBeVisible();
   await clients.getByRole("combobox", { name: "Sort by" }).selectOption({ label: "Name" });
   await expect(clients.getByRole("listitem").first()).toContainText("Amber Studio");
 
-  // A notice opens the late work itself.
-  const attention = page.getByRole("region", { name: /Needs attention/ });
-  const more = attention.getByRole("button", { name: /Show all/ });
-  if (await more.isVisible()) await more.click();
-  await checkLayout(page);
-  await expect(attention.getByRole("link", { name: new RegExp(`${name} ₹30,000 overdue`) })).toBeVisible();
-  await attention.getByRole("link", { name: new RegExp(`${name} 1 post late`) }).click();
+  // Each kind of work is one line, and opens the work itself.
+  const todo = page.getByRole("region", { name: "To do" });
+  await todo.getByRole("link", { name: /to collect/ }).click();
+  await expect(heading(page, "Payments")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Overdue/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: name })).toContainText("₹30,000 due");
+  await page.goto("/dashboard");
+  await expect(todo.getByRole("link", { name: /posts? late/ })).toHaveCount(1);
+  await todo.getByRole("link", { name: /posts? late/ }).click();
   await expect(heading(page, "Content")).toBeVisible();
   await expect(page.getByText("Yesterday's idea").filter({ visible: true }).first()).toBeVisible();
 });

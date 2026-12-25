@@ -10,7 +10,7 @@ const shot = { animations: "disabled", fullPage: true } as const;
 const login = (page: Page, origin: string, who: string) =>
   page.request.post("/api/auth/login", { headers: { origin }, data: { email: `${who}@example.com`, password: DEMO_PASSWORD } });
 const serial = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000 + 25569;
-type Value = string | boolean | { date: string } | { text: string; link: string } | { share: number };
+type Value = string | number | boolean | { date: string } | { text: string; link: string } | { share: number };
 /** A real .xlsx, with date cells and links behind words, like the sheets in use. */
 function workbook(tabs: Record<string, Value[][]>) {
   const book = XLSX.utils.book_new();
@@ -119,7 +119,7 @@ test("a payment sheet adds clients, prices and payments", async ({ page, baseURL
   await expect(row).toContainText("Paid");
   await expect(row).toContainText("₹30,000");
   await checkLayout(page);
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export to Excel" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export" }).click()]);
   expect(download.suggestedFilename()).toBe(`Payments ${now}.xlsx`);
   const saved = XLSX.read(readFileSync(await download.path()));
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(saved.Sheets.Payments);
@@ -133,6 +133,58 @@ test("a payment sheet adds clients, prices and payments", async ({ page, baseURL
   await login(page, baseURL!, "creator");
   await page.goto("/import");
   await expect(heading(page, "My tasks")).toBeVisible();
+});
+
+test("a payment tracker is saved with one button, and never twice", async ({ page, baseURL }, info) => {
+  const known = `Juniper House ${info.project.name}`;
+  const fresh = `Tin Kettle ${info.project.name}`;
+  await signIn(page, "owner");
+  await expect(heading(page, "Dashboard")).toBeVisible();
+  const made = await page.request.post("/api/clients", {
+    headers: { origin: baseURL! },
+    data: { profile: { name: known, platforms: [], brandColors: [] }, package: { post: 1 }, dates: { startDate: addDays(now, -3), endDate: addDays(now, 27) }, billing: { price: "", dueDate: addDays(now, -3), advance: "", advanceDate: now, advanceMethod: "upi" } },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+  const sheet = (received: number) => workbook({
+    "Monthly Tracker": [
+      ["Demo payment tracker"],
+      ["Month", "Oct 2026"],
+      ["Client", "Monthly Fee", "Due Date", "Status", "Received", "Balance", "Payment Mode", "Notes"],
+      [known.replace("House ", "House and more "), 12000, { date: addDays(now, -5) }, "Partial", received, 0, "Cash", "Rest next week"],
+      [fresh, 9000, { date: addDays(now, -2) }, "Paid", 9000, 0, "UPI", ""],
+      [`Not Fixed ${info.project.name}`, "", { date: addDays(now, -2) }, "Not Fixed", "", "", "", ""],
+    ],
+    // Has a Date and a Type column, but is not a content calendar.
+    "Payment Log": [["Date", "Client", "For Month", "Amount", "Type", "Mode", "Notes"]],
+  });
+  await page.goto("/import");
+  await page.getByLabel("Choose file").setInputFiles(sheet(5000));
+  await expect(page.getByRole("heading", { name: "3 clients found in this payment sheet" })).toBeVisible();
+  // A different name is not guessed when the words differ, so it is chosen by hand.
+  await page.getByRole("combobox", { name: /Juniper House/ }).selectOption({ label: known });
+  await expect(page.getByText("No fee yet, so there is nothing to save.")).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "₹14,000" })).toBeVisible();
+  await checkLayout(page);
+  await page.screenshot({ path: info.outputPath("tracker.png"), ...shot });
+  await page.getByRole("button", { name: "Save 2 clients" }).click();
+  await expect(page.getByRole("heading", { name: "2 clients saved" })).toBeVisible();
+  await expect(page.getByText("₹14,000 received was recorded.")).toBeVisible();
+
+  // The same sheet later in the month adds only the new money.
+  await page.goto("/import");
+  await page.getByLabel("Choose file").setInputFiles(sheet(12000));
+  await page.getByRole("combobox", { name: /Juniper House/ }).selectOption({ label: known });
+  await page.getByRole("button", { name: "Save 2 clients" }).click();
+  await expect(page.getByText("₹7,000 received was recorded.")).toBeVisible();
+  await page.getByRole("link", { name: "See payments" }).click();
+  await page.getByRole("combobox", { name: "Client" }).selectOption({ label: known });
+  const row = page.getByRole("main").getByRole("listitem").filter({ hasText: known });
+  await expect(row).toContainText("Paid");
+  await expect(row).toContainText("₹12,000");
+
+  await login(page, baseURL!, "manager");
+  const body = { later: false, rows: [{ id: null, name: "Sneaky", start: addDays(now, -2), end: addDays(now, 28), price: 1, before: 0, payment: null }] };
+  expect((await page.request.post("/api/import/tracker", { headers: { origin: baseURL! }, data: body })).status()).toBe(403);
 });
 
 test("alerts arrive live, open the work, and count as read", async ({ page, browser, baseURL }, info) => {

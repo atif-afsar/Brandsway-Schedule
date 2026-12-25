@@ -10,6 +10,8 @@ export type Charge = {
   clientId: string;
   clientName: string;
   clientLogo: string | null;
+  /** False once the client has left. */
+  current: boolean;
   start: string;
   end: string;
   price: number | null;
@@ -38,6 +40,12 @@ export function payState(charge: Pick<Charge, "price" | "discount" | "received" 
   if (balance <= 0) return { status: "paid", balance };
   if (charge.dueDate && charge.dueDate < today) return { status: "overdue", balance };
   return { status: charge.received > 0 ? "part" : "due", balance };
+}
+/** Old months that never got a price are history, not work. Only the newest month of a client who is still here asks for one. */
+export function withoutOldUnpriced(charges: Charge[]): Charge[] {
+  const newest = new Map<string, string>();
+  for (const { clientId, start } of charges) if (start > (newest.get(clientId) ?? "")) newest.set(clientId, start);
+  return charges.filter((charge) => charge.price !== null || charge.received > 0 || (charge.current && charge.start === newest.get(charge.clientId)));
 }
 /** Unpaid money from every month, including old ones. Extra paid in one month is not taken off another. */
 export const totalDue = (charges: Charge[], today: string) =>

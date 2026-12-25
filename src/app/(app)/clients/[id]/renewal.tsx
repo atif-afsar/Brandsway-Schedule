@@ -63,7 +63,7 @@ export function Renewal({ client, owner, now }: Props) {
             <Menu
               trigger={
                 <Button look="plain">
-                  Month end <ChevronDown aria-hidden />
+                  Renew or stop <ChevronDown aria-hidden />
                 </Button>
               }
             >

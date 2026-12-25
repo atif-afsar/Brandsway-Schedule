@@ -7,8 +7,8 @@ import { TYPE_ICON } from "@/components/clients/post-type";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import type { PostType } from "@/lib/cycles";
-import { addDays, dayName, daysBetween } from "@/lib/dates";
-import { canMove, flagOf, stepsFor, type PostRow } from "@/lib/posts";
+import { addDays, dayName, daysBetween, today } from "@/lib/dates";
+import { canMove, flagOf, nextStep, type PostRow } from "@/lib/posts";
 import { POST_STATUSES } from "@/lib/status";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,7 @@ export function Flag({ post, now }: { post: PostRow; now: string }) {
 
 /** The one-tap move to the next status. */
 export function StepButton({ post, manages, actions, className }: { post: PostRow; manages: boolean; actions: PostActions; className?: string }) {
-  const [step] = stepsFor(post.status, manages);
+  const step = nextStep(post, manages, today());
   if (!step) return null;
   return (
     <Button look="plain" className={cn("px-3.5 text-[15px]", className)} aria-label={`${step.label}: ${titleOf(post)}`} onClick={() => actions.move(post, step.to)}>

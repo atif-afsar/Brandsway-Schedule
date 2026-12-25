@@ -174,9 +174,9 @@ test("content page: inline edits, filters, bulk changes, calendar and late work"
   await page.goto(`/content?client=${clientId}&month=${today().slice(0, 7)}`);
   await expect(page.getByText("Today one").or(page.locator('input[value="Today one"]')).filter({ visible: true }).first()).toBeVisible();
   await checkLayout(page);
-  await page.getByRole("button", { name: "Late only (1)" }).click();
+  await page.getByRole("button", { name: "Late (1)" }).click();
   await expect(page.getByText("1 day late").filter({ visible: true })).toHaveCount(1);
-  await page.getByRole("button", { name: "Late only (1)" }).click();
+  await page.getByRole("button", { name: "Late (1)" }).click();
 
   if (phone) await page.getByRole("button", { name: "Select", exact: true }).click();
   for (const topic of ["Today one", "Today two"]) await page.getByRole("checkbox", { name: `Select ${topic}` }).filter({ visible: true }).check();
@@ -216,7 +216,7 @@ test("content page: inline edits, filters, bulk changes, calendar and late work"
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
     await page.mouse.up();
     await expect(target.locator(`button[title*="Late one"]`)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Late only (0)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Late \(/ })).toHaveCount(0);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
   await page.screenshot({ path: info.outputPath("calendar.png"), fullPage: true, ...shot });
@@ -224,7 +224,7 @@ test("content page: inline edits, filters, bulk changes, calendar and late work"
   if (!phone) {
     await page.getByRole("button", { name: "Board" }).click();
     const column = (name: string) => page.getByRole("region", { name: "Board" }).getByRole("heading", { name: new RegExp(`^${name}`) }).locator("..");
-    const card = column("Idea").getByRole("article").filter({ hasText: "Late one" });
+    const card = column("Not started").getByRole("article").filter({ hasText: "Late one" });
     const [a, b] = [(await card.boundingBox())!, (await column("In progress").boundingBox())!];
     await page.mouse.move(a.x + 40, a.y + 20);
     await page.mouse.down();

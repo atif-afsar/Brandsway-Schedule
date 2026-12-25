@@ -1,6 +1,5 @@
 import type { ClientStatus, CycleView } from "./clients";
-import { daysBetween } from "./dates";
-import { payState, type Charge, type PayStatus } from "./payments";
+import { payState, withoutOldUnpriced, type Charge, type PayStatus } from "./payments";
 import { renewalOf, type RenewalState } from "./renewal";
 
 export type Overview = {
@@ -18,7 +17,7 @@ export type Overview = {
   due: number;
   overdue: number;
   pay: PayStatus | null;
-  /** Months without a price. */
+  /** 1 when the newest month has no price yet. */
   unpriced: number;
   /** The latest work on this client's posts. */
   touched: { at: string; by: string } | null;
@@ -44,7 +43,7 @@ export function reasonsFor(client: Overview, at = Date.now()): Reason[] {
 
 /** One payment status for all of a client's months: the most urgent one. */
 export function moneyOf(charges: Charge[], today: string): Pick<Overview, "due" | "overdue" | "pay" | "unpriced"> {
-  const states = charges.map((charge) => payState(charge, today));
+  const states = withoutOldUnpriced(charges).map((charge) => payState(charge, today));
   const sum = (only?: PayStatus) => states.filter((s) => !only || s.status === only).reduce((total, s) => total + Math.max(0, s.balance), 0);
   const pay = (["overdue", "part", "due", "unset", "paid"] as const).find((status) => states.some((s) => s.status === status)) ?? null;
   return { due: sum(), overdue: sum("overdue"), pay, unpriced: states.filter((s) => s.status === "unset").length };
@@ -52,12 +51,7 @@ export function moneyOf(charges: Charge[], today: string): Pick<Overview, "due" 
 
 export const renewalState = (status: ClientStatus, cycle: Overview["cycle"], today: string) => (cycle ? renewalOf(status, [cycle], today)!.state : null);
 
-export const FOCUS = ["active", "late", "waiting", "soon", "due"] as const;
-export type Focus = (typeof FOCUS)[number];
-export const inFocus: Record<Focus, (client: Overview, today: string) => boolean> = {
-  active: (client) => client.status === "active",
-  late: (client) => client.late > 0,
-  waiting: (client) => client.waiting > 0,
-  soon: (client, today) => client.cycle?.status === "active" && client.status === "active" && daysBetween(today, client.cycle.end) <= 7,
-  due: (client) => client.due > 0,
-};
+/** The to-do list: one line for each kind of work, never one for each client. Most important first. */
+export const TODOS = ["undecided", "overdue", "late", "soon", "risk", "waiting", "unpriced"] as const;
+export type Todo = (typeof TODOS)[number];
+export const hasTodo = (client: Overview, todo: Todo) => (todo === "waiting" ? client.waiting > 0 : reasonsFor(client).includes(todo));

@@ -9,10 +9,10 @@ import { asMember } from "./db";
 export async function listCharges(member: Member, clientId: string | null = null): Promise<Charge[]> {
   const rows = await asMember(member.id, (db) =>
     db<{
-      cycle_id: string; client_id: string; name: string; logo_url: string | null; start_date: string; end_date: string;
+      cycle_id: string; client_id: string; name: string; logo_url: string | null; current: boolean; start_date: string; end_date: string;
       price_paise: number | null; discount_paise: number; due_date: string | null; received: number;
     }>(
-      `select y.id as cycle_id, c.id as client_id, c.name, c.logo_url, y.start_date, y.end_date,
+      `select y.id as cycle_id, c.id as client_id, c.name, c.logo_url, c.status <> 'inactive' as current, y.start_date, y.end_date,
               b.price_paise, b.discount_paise, b.due_date, coalesce(p.received, 0)::bigint as received
        from cycle_billing b
        join cycles y on y.id = b.cycle_id
@@ -29,6 +29,7 @@ export async function listCharges(member: Member, clientId: string | null = null
     clientId: row.client_id,
     clientName: row.name,
     clientLogo: logoUrl(row.client_id, row.logo_url),
+    current: row.current,
     start: row.start_date,
     end: row.end_date,
     price: row.price_paise,

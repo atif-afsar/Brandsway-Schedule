@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Clock, IndianRupee, Moon, Search, X, type LucideIcon } from "lucide-react";
+import { CalendarClock, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Clock, Hourglass, IndianRupee, Search, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/app/page-header";
@@ -8,31 +8,30 @@ import { ClientLogo } from "@/components/clients/client-logo";
 import { PayBadge } from "@/components/payments/pay-status";
 import { Button } from "@/components/ui/button";
 import { inputStyle } from "@/components/ui/field";
-import { FOCUS, inFocus, REASONS, reasonsFor, type Focus, type Overview, type Reason } from "@/lib/dashboard";
-import { ago, addDays, endsIn, longDay } from "@/lib/dates";
+import { hasTodo, REASONS, reasonsFor, TODOS, type Overview, type Todo } from "@/lib/dashboard";
+import { ago, endsIn, longDay } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-const FIT = 6;
-
-const NOTICE: Record<Reason, { icon: LucideIcon; urgent?: boolean; say: (client: Overview, now: string, at: number) => string; href: (id: string) => string }> = {
-  undecided: {
-    icon: CalendarClock, urgent: true,
-    say: (c) => `Renewal not decided. The month ended on ${longDay(addDays(c.cycle!.end, -1))}`,
-    href: (id) => `/clients/${id}`,
-  },
-  overdue: { icon: IndianRupee, urgent: true, say: (c) => `${formatMoney(c.overdue)} overdue`, href: (id) => `/clients/${id}?tab=payments` },
-  late: { icon: CircleAlert, urgent: true, say: (c) => `${count(c.late, "post")} late`, href: (id) => `/content?client=${id}&late=1` },
-  soon: { icon: CalendarClock, say: (c, now) => `Month ends ${endsIn(c.cycle!.end, now)}. Renew, pause or stop?`, href: (id) => `/clients/${id}` },
-  risk: { icon: Clock, say: (c) => `${count(c.risk, "post")} due within 2 days, not approved yet`, href: (id) => `/content?client=${id}` },
-  unpriced: { icon: CircleHelp, say: () => "Price not set", href: (id) => `/clients/${id}?tab=payments` },
-  quiet: {
-    icon: Moon,
-    say: (c, _, at) => (c.touched ? `Last work on posts was ${ago(c.touched.at, at)}` : "No work on posts yet"),
-    href: (id) => `/clients/${id}`,
-  },
+type Line = { icon: LucideIcon; urgent?: boolean; say: (clients: Overview[]) => string; button: string; href?: string };
+/** One line of the to-do list. Without a link, the line narrows the client list below. */
+const LINES: Record<Todo, Line> = {
+  undecided: { icon: CalendarClock, urgent: true, say: (list) => `${count(list.length, "client")} to renew or stop`, button: "Decide" },
+  overdue: { icon: IndianRupee, urgent: true, say: (list) => `${formatMoney(sum(list, (client) => client.overdue))} to collect`, button: "See payments", href: "/payments?status=overdue" },
+  late: { icon: CircleAlert, urgent: true, say: (list) => `${count(sum(list, (client) => client.late), "post")} late`, button: "See posts", href: "/content?late=1" },
+  soon: { icon: CalendarClock, say: (list) => `${count(list.length, "month")} ending this week`, button: "Renew" },
+  risk: { icon: Clock, say: (list) => `${count(sum(list, (client) => client.risk), "post")} to finish in the next 2 days`, button: "See posts", href: "/content" },
+  waiting: { icon: Hourglass, say: (list) => `${count(sum(list, (client) => client.waiting), "post")} waiting for the client`, button: "See posts", href: "/content?status=sent_to_client" },
+  unpriced: { icon: CircleHelp, say: (list) => `${count(list.length, "client")} without a price`, button: "Add prices", href: "/payments?status=unset" },
+};
+const sum = (clients: Overview[], pick: (client: Overview) => number) => clients.reduce((total, client) => total + pick(client), 0);
+/** "Corner Cafe, Harbour Books and 3 more" */
+const names = (clients: Overview[]) => {
+  const shown = clients.slice(0, clients.length === 4 ? 4 : 3).map((client) => client.name);
+  const rest = clients.length - shown.length;
+  return rest ? `${shown.join(", ")} and ${rest} more` : shown.join(", ");
 };
 
 const SORTS = {
@@ -51,22 +50,13 @@ function monthEnd(client: Overview, now: string) {
 }
 
 export function Dashboard({ clients, now, at }: { clients: Overview[]; now: string; at: string }) {
-  const [focus, setFocus] = useState<Focus>();
+  const [focus, setFocus] = useState<Todo>();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("attention");
-  const [allNotices, setAllNotices] = useState(false);
   const time = Date.parse(at);
 
   const reasons = new Map(clients.map((client) => [client.id, reasonsFor(client, time)]));
-  const notices = REASONS.flatMap((reason) => clients.filter((client) => reasons.get(client.id)!.includes(reason)).map((client) => ({ reason, client })));
-  const total = (pick: (client: Overview) => number) => clients.reduce((sum, client) => sum + pick(client), 0);
-  const cards: Record<Focus, { name: string; value: string | number; hot?: boolean }> = {
-    active: { name: "Active clients", value: clients.filter((client) => client.status === "active").length },
-    late: { name: "Late posts", value: total((client) => client.late), hot: total((client) => client.late) > 0 },
-    waiting: { name: "Waiting for client", value: total((client) => client.waiting) },
-    soon: { name: "Ending in 7 days", value: clients.filter((client) => inFocus.soon(client, now)).length },
-    due: { name: "Amount due", value: formatMoney(total((client) => client.due)), hot: total((client) => client.overdue) > 0 },
-  };
+  const todos = TODOS.map((todo) => ({ todo, list: clients.filter((client) => hasTodo(client, todo)) })).filter(({ list }) => list.length);
   const rank = (client: Overview) => (reasons.get(client.id)!.length ? REASONS.indexOf(reasons.get(client.id)![0]) : REASONS.length + (client.status === "active" ? 0 : 1));
   const order: Record<Sort, (a: Overview, b: Overview) => number> = {
     attention: (a, b) => rank(a) - rank(b) || reasons.get(b.id)!.length - reasons.get(a.id)!.length,
@@ -76,7 +66,7 @@ export function Dashboard({ clients, now, at }: { clients: Overview[]; now: stri
     late: (a, b) => b.late - a.late,
   };
   const shown = clients
-    .filter((client) => (!focus || inFocus[focus](client, now)) && client.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .filter((client) => (!focus || hasTodo(client, focus)) && client.name.toLowerCase().includes(search.trim().toLowerCase()))
     .sort(order[sort]);
 
   if (!clients.length)
@@ -97,72 +87,65 @@ export function Dashboard({ clients, now, at }: { clients: Overview[]; now: stri
   return (
     <>
       <PageHeader title={text.pages.dashboard} note={longDay(now)} />
-      <div role="group" aria-label="Show in the client list" className="mb-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-        {FOCUS.map((key) => {
-          const card = cards[key];
-          return (
-            <button
-              key={key}
-              aria-pressed={focus === key}
-              onClick={() => {
-                setFocus(focus === key ? undefined : key);
-                if (focus !== key) document.getElementById("clients")?.scrollIntoView({ block: "nearest" });
-              }}
-              className="group rounded-2xl border bg-surface px-4 py-3.5 text-left transition-colors hover:border-line-strong aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white max-sm:last:col-span-2"
-            >
-              <span className={cn("block text-[1.75rem] leading-tight font-bold tracking-tight tabular-nums", card.hot && "text-brand group-aria-pressed:text-white")}>
-                {card.value}
-              </span>
-              <span className="text-[15px] text-ink-soft group-aria-pressed:text-white/80">{card.name}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <section aria-labelledby="attention" className="mb-8">
-        <h2 id="attention" className="mb-3 flex items-baseline gap-2 text-xl font-bold">
-          Needs attention {notices.length > 0 && <span className="text-base font-semibold text-ink-faint">{notices.length}</span>}
+      <section aria-labelledby="todo" className="mb-8">
+        <h2 id="todo" className="mb-3 text-xl font-bold">
+          To do
         </h2>
-        {!notices.length ? (
+        {!todos.length ? (
           <p className="flex items-center gap-3 rounded-3xl border bg-surface p-5 font-medium">
             <CircleCheck className="size-6 text-green" aria-hidden /> Everything is on track.
           </p>
         ) : (
-          <>
-            <ul className="grid gap-px overflow-hidden rounded-3xl border bg-line lg:grid-cols-2">
-              {(allNotices ? notices : notices.slice(0, FIT)).map(({ reason, client }) => {
-                const { icon: Icon, urgent, say, href } = NOTICE[reason];
-                return (
-                  <li key={reason + client.id} className="bg-surface lg:last:odd:col-span-2">
-                    <Link href={href(client.id)} className="flex min-h-16 items-center gap-3.5 px-4 py-2.5 hover:bg-sunken focus-visible:-outline-offset-2 sm:px-5">
-                      <Icon className={cn("size-5.5 shrink-0", urgent ? "text-brand" : "text-amber")} aria-hidden />
-                      <span className="min-w-0 flex-1 leading-snug">
-                        <span className="block truncate font-semibold">{client.name}</span>
-                        <span className={cn("block text-[15px]", urgent ? "text-brand-deep" : "text-ink-soft")}>{say(client, now, time)}</span>
-                      </span>
-                      <ChevronRight className="size-5 shrink-0 text-ink-faint" aria-hidden />
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-3xl border bg-line lg:grid-cols-[repeat(2,minmax(0,1fr))]">
+            {todos.map(({ todo, list }) => {
+              const { icon: Icon, urgent, say, button, href } = LINES[todo];
+              const to = href ?? (list.length === 1 ? `/clients/${list[0].id}` : undefined);
+              const line = (
+                <>
+                  <Icon className={cn("size-6 shrink-0", urgent ? "text-brand" : "text-amber")} aria-hidden />
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className={cn("block text-[17px] font-semibold", urgent && "text-brand-deep")}>{say(list)}</span>
+                    <span className="block truncate text-[15px] text-ink-soft">{names(list)}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1 text-[15px] font-semibold">
+                    <span className="max-sm:sr-only">{button}</span> <ChevronRight className="size-5 text-ink-faint" aria-hidden />
+                  </span>
+                </>
+              );
+              const style = "flex min-h-18 w-full items-center gap-3.5 px-4 py-3 text-left hover:bg-sunken focus-visible:-outline-offset-2 sm:px-5";
+              return (
+                <li key={todo} className="bg-surface lg:last:odd:col-span-2">
+                  {to ? (
+                    <Link href={to} className={style}>
+                      {line}
                     </Link>
-                  </li>
-                );
-              })}
-            </ul>
-            {notices.length > FIT && (
-              <Button look="quiet" className="mt-2 -ml-2" onClick={() => setAllNotices(!allNotices)}>
-                {allNotices ? "Show fewer" : `Show all ${notices.length}`}
-              </Button>
-            )}
-          </>
+                  ) : (
+                    <button
+                      className={style}
+                      onClick={() => {
+                        setFocus(todo);
+                        setSearch("");
+                        document.getElementById("clients")?.scrollIntoView({ block: "start" });
+                      }}
+                    >
+                      {line}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
 
       <section aria-labelledby="clients" className="scroll-mt-4">
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2.5">
           <h2 id="clients" className="mr-auto scroll-mt-4 text-xl font-bold">
-            Clients
+            Clients <span className="text-base font-semibold text-ink-faint">{clients.filter((client) => client.status === "active").length} active</span>
           </h2>
           {focus && (
             <Button look="plain" className="px-3" onClick={() => setFocus(undefined)}>
-              {cards[focus].name} <X aria-label="Clear" />
+              {LINES[focus].say(shown)} <X aria-label="Clear" />
             </Button>
           )}
           <div className="flex gap-2 max-sm:w-full">

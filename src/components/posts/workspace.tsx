@@ -107,9 +107,9 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-2">
         {lead}
-        <div role="group" aria-label="View" className="flex rounded-xl border bg-surface max-sm:flex-1">
+        <div role="group" aria-label="View" className="flex rounded-xl border bg-surface max-sm:w-full">
           {(Object.keys(VIEWS) as View[]).map((key) => {
             const [label, Icon] = VIEWS[key];
             return (
@@ -119,11 +119,28 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
                 onClick={() => set({ view: key })}
                 className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
               >
-                <Icon className="size-4.5 max-xl:hidden" aria-hidden /> {label}
+                <Icon className="size-4.5 max-2xl:hidden" aria-hidden /> {label}
               </button>
             );
           })}
         </div>
+        {(late.length > 0 || lateOnly) && (
+          <button
+            aria-pressed={lateOnly}
+            onClick={() => set({ late: lateOnly ? "" : "1" })}
+            className="min-h-11 rounded-xl border bg-surface px-3.5 text-[15px] font-semibold text-brand-deep aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+          >
+            Late ({late.length})
+          </button>
+        )}
+        <Button look="plain" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="px-3.5">
+          <ListFilter aria-hidden /> Filter{used > 0 && ` (${used})`}
+        </Button>
+        {view === "table" && shown.length > 0 && (
+          <Button look="quiet" aria-pressed={selecting} onClick={() => (setSelecting(!selecting), setSelected(new Set()))} className="px-3 xl:hidden">
+            {selecting ? "Done" : "Select"}
+          </Button>
+        )}
         <span className="flex gap-2 max-sm:w-full lg:ml-auto">
           {empty.length > 0 && (
             <Button look="plain" onClick={() => setPlanning(true)} className="max-sm:flex-1">
@@ -135,25 +152,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
           </Button>
         </span>
       </div>
-
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <button
-          aria-pressed={lateOnly}
-          onClick={() => set({ late: lateOnly ? "" : "1" })}
-          className="min-h-11 rounded-full border border-line-strong/60 bg-surface px-4 text-[15px] font-semibold text-ink-soft aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
-        >
-          Late only ({late.length})
-        </button>
-        <Button look="plain" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="px-3.5">
-          <ListFilter aria-hidden /> Filter{used > 0 && ` (${used})`}
-        </Button>
-        {view === "table" && shown.length > 0 && (
-          <Button look="quiet" aria-pressed={selecting} onClick={() => (setSelecting(!selecting), setSelected(new Set()))} className="px-3 xl:hidden">
-            {selecting ? "Done" : "Select"}
-          </Button>
-        )}
-      </div>
-        <div className={cn("mb-5 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap", !filtersOpen && "hidden lg:hidden")}>
+      <div className={cn("mb-5 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap", !filtersOpen && "hidden lg:hidden")}>
           {!clientId && pick("client", "Client", "All clients", clientOptions(clients, posts))}
           {pick("person", "Person", "Everyone", [["none", "Unassigned"], ...people.map((person): [string, string] => [person.id, person.name])])}
           {pick("type", "Post type", "All types", POST_TYPES.map((type) => [type, text.postTypes[type].many]))}

@@ -80,6 +80,11 @@ export function stepsFor(status: PostStatus, manages: boolean): Step[] {
   const { creator, manager } = STEPS[status];
   return manages ? manager : creator ? [creator] : [];
 }
+/** The button on a post. Managers finish late work in one tap; everything else takes its natural next step. */
+export function nextStep(post: Pick<PostRow, "status" | "date">, manages: boolean, today: string): Step | undefined {
+  const skips = post.status === "idea" || post.status === "in_progress" || post.status === "changes_needed";
+  return manages && skips && post.date < today ? STEPS.approved.manager[0] : stepsFor(post.status, manages)[0];
+}
 export const canMove = (from: PostStatus, to: PostStatus, manages: boolean) =>
   from !== to && (manages || STEPS[from].creator?.to === to);
 

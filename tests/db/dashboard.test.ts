@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { withoutOldUnpriced } from "../../src/lib/payments";
 import { moneyOf, reasonsFor, type Overview } from "../../src/lib/dashboard";
 
 const calm: Overview = {
@@ -20,8 +21,14 @@ describe("needs attention", () => {
     expect(reasonsFor({ ...calm, late: 1, touched: touched(73) }, at)).toEqual(["late", "quiet"]);
   });
   test("an old unpaid month counts even when the new one is paid", () => {
-    const charge = { cycleId: "", clientId: "", clientName: "", clientLogo: null, start: "", end: "", discount: 0, dueDate: "2026-12-01" };
-    const money = moneyOf([{ ...charge, price: 100, received: 100 }, { ...charge, price: 100, received: 40 }, { ...charge, price: null, received: 0 }], "2026-12-24");
+    const charge = { cycleId: "", clientId: "", clientName: "", clientLogo: null, current: true, start: "", end: "", discount: 0, dueDate: "2026-12-01" };
+    const money = moneyOf([{ ...charge, price: 100, received: 100 }, { ...charge, price: 100, received: 40 }, { ...charge, price: null, received: 0, start: "2026-12-01" }], "2026-12-24");
     expect(money).toEqual({ due: 60, overdue: 60, pay: "overdue", unpriced: 1 });
+  });
+  test("only the newest month of a client who is still here asks for a price", () => {
+    const empty = { cycleId: "", clientId: "a", clientName: "", clientLogo: null, current: true, end: "", discount: 0, dueDate: null, price: null, received: 0 };
+    const months = [{ ...empty, start: "2026-12-01" }, { ...empty, start: "2026-11-01" }, { ...empty, start: "2026-10-01", received: 5 }];
+    expect(withoutOldUnpriced(months).map((month) => month.start)).toEqual(["2026-12-01", "2026-10-01"]);
+    expect(withoutOldUnpriced([{ ...empty, start: "2026-12-01", current: false }])).toEqual([]);
   });
 });

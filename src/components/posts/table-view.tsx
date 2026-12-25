@@ -93,8 +93,8 @@ export function TableView({ posts, people, now, actions, onOpen, showClient, cho
               </th>
               <th className="px-2">Topic</th>
               <th className="w-36 px-2">Assigned to</th>
-              <th className="w-46 px-2">Status</th>
-              <th className="w-38 px-2">Next step</th>
+              <th className="w-42 px-2">Status</th>
+              <th className="w-42 px-2">Next step</th>
               <th className="w-14">
                 <span className="sr-only">Open</span>
               </th>

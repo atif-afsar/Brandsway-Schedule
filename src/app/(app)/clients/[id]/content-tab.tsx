@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { TYPE_ICON, typeCount } from "@/components/clients/post-type";
 import { Workspace } from "@/components/posts/workspace";
 import type { ClientView, CycleView } from "@/lib/clients";
@@ -6,7 +5,7 @@ import { POST_TYPES } from "@/lib/cycles";
 import { addDays, longDay, shortDay } from "@/lib/dates";
 import type { ClientOption, Person, PostRow } from "@/lib/posts";
 import { text } from "@/lib/text";
-import { cn } from "@/lib/utils";
+import { MonthPicker } from "./month-picker";
 
 const CYCLE_STATUS = { draft: "Next month", active: "Current month", completed: "Finished" } as const;
 
@@ -28,29 +27,16 @@ export function ContentTab({ client, cycle, work, now }: Props) {
 
   return (
     <div className="space-y-5">
-      {client.cycles.length > 1 && (
-        <nav aria-label="Months" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
-          {client.cycles.map((item) => (
-            <Link
-              key={item.id}
-              href={`/clients/${client.id}?cycle=${item.id}`}
-              aria-current={item.id === cycle.id ? "true" : undefined}
-              className={cn(
-                "flex min-h-11 shrink-0 items-center rounded-full border px-4 font-medium",
-                item.id === cycle.id ? "border-ink bg-ink text-white" : "bg-surface text-ink-soft hover:border-ink",
-              )}
-            >
-              {shortDay(item.start)} to {shortDay(addDays(item.end, -1))}
-            </Link>
-          ))}
-        </nav>
-      )}
       <section className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-3xl border bg-surface p-5 sm:px-6">
-        <div>
+        <div className="max-sm:w-full">
           <p className="text-[15px] text-ink-faint">{cycle.status === "draft" && cycle.start <= now ? "Not renewed yet" : CYCLE_STATUS[cycle.status]}</p>
-          <h2 className="text-xl leading-snug font-bold">
-            {shortDay(cycle.start)} to {longDay(addDays(cycle.end, -1))}
-          </h2>
+          {client.cycles.length > 1 ? (
+            <MonthPicker client={client.id} current={cycle.id} months={client.cycles.map(({ id, start, end }) => ({ id, name: `${shortDay(start)} to ${longDay(addDays(end, -1))}` }))} />
+          ) : (
+            <h2 className="text-xl leading-snug font-bold">
+              {shortDay(cycle.start)} to {longDay(addDays(cycle.end, -1))}
+            </h2>
+          )}
         </div>
         <ul className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-x-8 gap-y-4 max-sm:w-full max-sm:flex-none">
           {types.map((type) => {
