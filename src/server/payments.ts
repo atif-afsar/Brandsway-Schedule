@@ -39,7 +39,7 @@ export async function listCharges(member: Member, clientId: string | null = null
   }));
 }
 
-export async function listPayments(member: Member, clientId: string): Promise<Payment[]> {
+export async function listPayments(member: Member, clientId: string | null = null): Promise<Payment[]> {
   const rows = await asMember(member.id, (db) =>
     db<{
       id: string; cycle_id: string; amount_paise: number; paid_on: string; method: PaymentMethod; reference: string | null; note: string | null;
@@ -49,7 +49,7 @@ export async function listPayments(member: Member, clientId: string): Promise<Pa
               p.voided_at, v.full_name as voided_name, p.void_reason, p.updated_at::text as seen
        from payments p join cycles y on y.id = p.cycle_id
        join profiles r on r.id = p.recorded_by left join profiles v on v.id = p.voided_by
-       where y.client_id = $1 order by p.paid_on desc, p.created_at desc`,
+       where $1::uuid is null or y.client_id = $1 order by p.paid_on desc, p.created_at desc`,
       [clientId],
     ),
   );

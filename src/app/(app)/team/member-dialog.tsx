@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api } from "@/lib/api";
-import { ROLES } from "@/lib/roles";
+import { LOGINS } from "@/lib/roles";
 import type { TeamMember } from "@/lib/schemas";
 import { text } from "@/lib/text";
 import { LinkShare, type SharedLink } from "./link-share";
@@ -55,22 +55,24 @@ export function MemberDialog({ person, onClose }: { person?: TeamMember; onClose
           <Field label="Job title" name="jobTitle" optional defaultValue={person?.jobTitle ?? ""} autoComplete="off" error={fields.jobTitle} />
           <Field label="Phone" name="phone" type="tel" optional defaultValue={person?.phone ?? ""} autoComplete="off" error={fields.phone} />
         </div>
-        <fieldset aria-describedby="roles-note">
-          <legend className="text-[15px] font-semibold">Roles</legend>
-          <p id="roles-note" className={fields.roles ? "mb-2.5 text-sm font-medium text-brand-deep" : "mb-2.5 text-sm text-ink-faint"}>
-            {fields.roles ?? "Choose more than one if they do more than one job."}
-          </p>
+        <fieldset aria-describedby={fields.roles && "roles-note"}>
+          <legend className="mb-2 text-[15px] font-semibold">Kind of login</legend>
+          {fields.roles && (
+            <p id="roles-note" className="mb-2.5 text-sm font-medium text-brand-deep">
+              {fields.roles}
+            </p>
+          )}
           <div className="space-y-2">
-            {ROLES.map((role) => (
+            {LOGINS.map((role) => (
               <label
                 key={role}
                 className="flex cursor-pointer gap-3 rounded-xl border border-line p-3.5 transition-colors hover:border-line-strong has-checked:border-ink has-checked:bg-sunken has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
               >
                 <input
-                  type="checkbox"
+                  type="radio"
                   name="roles"
                   value={role}
-                  defaultChecked={person?.roles.includes(role)}
+                  defaultChecked={role === (person?.roles.includes("owner") ? "owner" : "manager")}
                   className="mt-0.5 size-5 shrink-0 accent-ink focus-visible:outline-none"
                 />
                 <span className="leading-snug">

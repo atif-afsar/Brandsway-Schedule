@@ -41,6 +41,10 @@ export function payState(charge: Pick<Charge, "price" | "discount" | "received" 
   if (charge.dueDate && charge.dueDate < today) return { status: "overdue", balance };
   return { status: charge.received > 0 ? "part" : "due", balance };
 }
+/** Some money has come in, and some is still to come. Stays true after the due date, when the month is also overdue. */
+export const isPartPaid = (charge: Pick<Charge, "price" | "discount" | "received">) =>
+  charge.price !== null && charge.received > 0 && charge.received < charge.price - charge.discount;
+
 /** Old months that never got a price are history, not work. Only the newest month of a client who is still here asks for one. */
 export function withoutOldUnpriced(charges: Charge[]): Charge[] {
   const newest = new Map<string, string>();

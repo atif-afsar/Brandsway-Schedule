@@ -14,6 +14,7 @@ import { addDays, longDay, shortDay } from "@/lib/dates";
 import { formatMoney, parseMoney } from "@/lib/money";
 import { payState, type Charge, type Payment } from "@/lib/payments";
 import { text } from "@/lib/text";
+import { PaidBar } from "./pay-status";
 
 export const monthOf = (charge: Pick<Charge, "start" | "end">) => `${shortDay(charge.start)} to ${longDay(addDays(charge.end, -1))}`;
 /** Paise to what a person would type. */
@@ -56,6 +57,9 @@ export function PaymentDialog({ charge, payment, now, onClose }: { charge: Charg
   // Made once per form, so tapping again after a lost connection cannot record the money twice.
   const [id] = useState(() => crypto.randomUUID());
   const { balance } = payState(charge, now);
+  // Clients often pay in parts, so the choice is asked plainly. Correcting an old payment only needs its amount.
+  const choose = !payment && balance > 0;
+  const [part, setPart] = useState(false);
   const [amount, setAmount] = useState(typed(payment?.amount ?? (balance > 0 ? balance : null)));
   const paise = parseMoney(amount);
   const left = charge.price === null || paise === null ? null : balance + (payment?.amount ?? 0) - paise;
@@ -65,6 +69,15 @@ export function PaymentDialog({ charge, payment, now, onClose }: { charge: Charg
     else await api("POST", `/api/cycles/${charge.cycleId}/payments`, { ...values, id });
     finish(payment ? "Payment corrected" : `${formatMoney(paise ?? 0)} recorded`, onClose);
   });
+  const kind = (value: string, label: string, detail: string, checked: boolean, pick: () => void) => (
+    <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-line px-3.5 py-2.5 transition-colors hover:border-line-strong has-checked:border-ink has-checked:bg-sunken has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+      <input type="radio" name="kind" value={value} checked={checked} onChange={pick} className="size-5 shrink-0 accent-ink focus-visible:outline-none" />
+      <span className="leading-snug">
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-[15px] text-ink-soft tabular-nums">{detail}</span>
+      </span>
+    </label>
+  );
   return (
     <FormDialog
       title={payment ? "Correct payment" : "Add payment"}
@@ -73,13 +86,33 @@ export function PaymentDialog({ charge, payment, now, onClose }: { charge: Charg
       action={payment ? "Save changes" : "Add payment"}
       onClose={onClose}
     >
+      {charge.price !== null && !payment && <PaidBar charge={charge} adding={paise ?? 0} />}
+      {choose && (
+        <fieldset>
+          <legend className="mb-2 text-[15px] font-semibold">How much did they pay?</legend>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {kind("full", charge.received ? "All the rest" : "Full amount", formatMoney(balance), !part, () => {
+              setPart(false);
+              setAmount(typed(balance));
+            })}
+            {kind("part", "Part payment", "The rest comes later", part, () => {
+              setPart(true);
+              setAmount("");
+              document.getElementsByName("amount")[0]?.focus();
+            })}
+          </div>
+        </fieldset>
+      )}
       <Field
         label="Amount received (₹)"
         name="amount"
         inputMode="decimal"
         autoComplete="off"
         value={amount}
-        onChange={(event) => setAmount(event.target.value)}
+        onChange={(event) => {
+          setAmount(event.target.value);
+          setPart(parseMoney(event.target.value) !== balance);
+        }}
         error={form.fields.amount}
         hint={left === null ? undefined : left > 0 ? `${formatMoney(left)} will still be due` : left < 0 ? `${formatMoney(-left)} more than is due` : "Pays this month in full"}
       />
@@ -93,8 +126,13 @@ export function PaymentDialog({ charge, payment, now, onClose }: { charge: Charg
           ))}
         </SelectField>
       </div>
-      <Field label="Reference" name="reference" optional maxLength={120} placeholder="UPI or cheque number" defaultValue={payment?.reference ?? ""} error={form.fields.reference} />
-      <Field label="Note" name="note" optional maxLength={500} defaultValue={payment?.note ?? ""} error={form.fields.note} />
+      <details open={Boolean(payment?.reference || payment?.note) || undefined}>
+        <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-lg font-medium text-ink-soft hover:text-ink">Add a reference or note</summary>
+        <div className="mt-2 space-y-5">
+          <Field label="Reference" name="reference" optional maxLength={120} placeholder="UPI or cheque number" defaultValue={payment?.reference ?? ""} error={form.fields.reference} />
+          <Field label="Note" name="note" optional maxLength={500} defaultValue={payment?.note ?? ""} error={form.fields.note} />
+        </div>
+      </details>
     </FormDialog>
   );
 }

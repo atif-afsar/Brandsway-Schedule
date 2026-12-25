@@ -31,7 +31,7 @@ export default async function AccountPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-[15px] text-ink-faint">To change your name, email or role, ask your agency owner.</p>
+          <p className="mt-5 text-[15px] text-ink-faint">To change your name or email, ask the owner.</p>
         </section>
         <section className="rounded-3xl border bg-surface p-6 sm:p-8">
           <h2 className="text-xl font-bold">Change password</h2>

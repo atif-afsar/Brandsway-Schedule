@@ -62,11 +62,12 @@ test("owner invites, edits, resets and deactivates a person", async ({ page, bro
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Create invite link" }).click();
   await expect(dialog.getByText("Enter their name")).toBeVisible();
-  await expect(dialog.getByText("Choose at least one role")).toBeVisible();
+  // Only two kinds of login are offered, and the safer one is already chosen.
+  await expect(dialog.getByRole("radio")).toHaveCount(2);
+  await expect(dialog.getByRole("radio", { name: /Employee/ })).toBeChecked();
   await page.screenshot({ path: info.outputPath("invite.png"), animations: "disabled" });
   await dialog.getByLabel("Full name").fill("Priya Menon");
   await dialog.getByLabel("Email").fill(email);
-  await dialog.getByRole("checkbox", { name: /Creator/ }).check();
   await dialog.getByRole("button", { name: "Create invite link" }).click();
   const link = await dialog.getByLabel("Link").inputValue();
   await expect(dialog.getByRole("link", { name: "Send on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Hi%20Priya/);
@@ -85,7 +86,7 @@ test("owner invites, edits, resets and deactivates a person", async ({ page, bro
   await expect(guest.getByText("Use at least 10 characters")).toBeVisible();
   await guest.getByLabel("New password").fill("four quiet words here");
   await guest.getByRole("button", { name: "Join the team" }).click();
-  await expect(heading(guest, "My tasks")).toBeVisible();
+  await expect(heading(guest, "Content")).toBeVisible();
 
   const used = await browser.newPage();
   await used.goto(link);
@@ -97,12 +98,12 @@ test("owner invites, edits, resets and deactivates a person", async ({ page, bro
   await expect(row).toContainText("Active");
   await row.getByRole("button", { name: /Options/ }).click();
   await page.screenshot({ path: info.outputPath("menu.png"), animations: "disabled" });
-  await page.getByRole("menuitem", { name: "Edit details and roles" }).click();
-  await dialog.getByRole("checkbox", { name: /HR/ }).check();
+  await page.getByRole("menuitem", { name: "Edit details and login" }).click();
+  await dialog.getByRole("radio", { name: /Owner/ }).check();
   await dialog.getByRole("button", { name: "Save changes" }).click();
-  await expect(row).toContainText("HR, Creator");
+  await expect(row).toContainText("Owner");
   await guest.goto("/");
-  await expect(heading(guest, "Clients")).toBeVisible();
+  await expect(heading(guest, "Dashboard")).toBeVisible();
 
   await row.getByRole("button", { name: /Options/ }).click();
   await page.getByRole("menuitem", { name: "Reset password" }).click();
@@ -148,6 +149,8 @@ test("the API refuses the wrong role, other websites and signed-out callers", as
   }
   await page.request.post("/api/auth/login", { headers: origin, data: { email: "owner@example.com", password: DEMO_PASSWORD } });
   expect((await page.request.get("/api/team")).status()).toBe(200);
+  for (const roles of [["hr"], ["creator"], ["owner", "manager"], []])
+    expect((await page.request.post("/api/team", { headers: origin, data: { ...person, roles } })).status(), roles.join()).toBe(400);
   const foreign = await page.request.post("/api/team", { headers: { origin: "https://evil.example" }, data: person });
   expect(foreign.status()).toBe(403);
 });

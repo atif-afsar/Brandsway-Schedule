@@ -22,6 +22,26 @@ export function PayBadge({ status }: { status: PayStatus }) {
   );
 }
 
+/** How much of the month's price has come in. `adding` shows a payment that is being typed. */
+export function PaidBar({ charge, adding = 0 }: { charge: Pick<Charge, "price" | "discount" | "received">; adding?: number }) {
+  if (charge.price === null) return charge.received ? <span className="text-ink-soft">{formatMoney(charge.received)} received</span> : null;
+  const price = charge.price - charge.discount;
+  const share = (paise: number) => (price > 0 ? Math.min(100, (paise / price) * 100) : 100);
+  const before = share(charge.received);
+  const received = charge.received + adding;
+  return (
+    <div className="leading-snug">
+      <p className="text-[15px] text-ink-soft tabular-nums">
+        <strong className="text-base font-semibold text-ink">{formatMoney(received)}</strong> of {formatMoney(price)} received
+      </p>
+      <div aria-hidden className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-ink/10">
+        <span className={cn("h-full bg-green", adding > 0 && "opacity-50")} style={{ width: `${before}%` }} />
+        {adding > 0 && <span className="h-full bg-green" style={{ width: `${share(received) - before}%` }} />}
+      </div>
+    </div>
+  );
+}
+
 /** What is left to pay, or what was paid over. */
 export function Balance({ charge, now }: { charge: Charge; now: string }) {
   const { status, balance } = payState(charge, now);

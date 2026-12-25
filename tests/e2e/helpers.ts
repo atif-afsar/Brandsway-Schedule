@@ -13,7 +13,7 @@ export const heading = (page: Page, name: string | RegExp) => page.getByRole("he
 export async function checkLayout(page: Page) {
   // Elements marked data-compact grow only on touch screens.
   const report = await page.evaluate((width) => {
-    const small = [...document.querySelectorAll<HTMLElement>("button, a[href], input:not([type=checkbox]):not([type=hidden]), [role=menuitem]")]
+    const small = [...document.querySelectorAll<HTMLElement>("button, a[href], input:not([type=checkbox]):not([type=radio]):not([type=hidden]), [role=menuitem]")]
       .filter((el) => (!el.hasAttribute("data-compact") || matchMedia("(pointer: coarse)").matches) && el.checkVisibility() && !el.closest(".sr-only, [data-sonner-toaster], nextjs-portal"))
       .map((el) => ({ name: el.getAttribute("aria-label") ?? el.innerText, height: el.getBoundingClientRect().height }))
       .filter((el) => el.height < 43.5);

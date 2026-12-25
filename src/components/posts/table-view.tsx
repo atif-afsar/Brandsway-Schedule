@@ -87,11 +87,11 @@ export function TableView({ posts, people, now, actions, onOpen, showClient, cho
                 </label>
               </th>
               <th className="w-25 px-2">Date</th>
-              {showClient && <th className="w-38 px-2">Client</th>}
+              {showClient && <th className="w-44 px-2 max-2xl:hidden">Client</th>}
               <th className="w-12 px-2 2xl:w-32">
                 <span className="sr-only 2xl:not-sr-only">Type</span>
               </th>
-              <th className="px-2">Topic</th>
+              <th className="px-2">{showClient && <span className="2xl:hidden">Client and topic</span>}<span className={showClient ? "max-2xl:hidden" : undefined}>Topic</span></th>
               <th className="w-36 px-2">Assigned to</th>
               <th className="w-42 px-2">Status</th>
               <th className="w-42 px-2">Next step</th>
@@ -112,14 +112,16 @@ export function TableView({ posts, people, now, actions, onOpen, showClient, cho
                 <td>
                   <DateButton value={post.date} label="Publish date" onPick={(date) => actions.change(post, { date }, { date })} />
                 </td>
-                {showClient && <td className="truncate px-2 font-medium">{post.clientName}</td>}
+                {showClient && <td className="truncate px-2 font-medium max-2xl:hidden">{post.clientName}</td>}
                 <td className="px-2">
                   <span className="flex items-center gap-2 text-[15px]">
                     <TypeMark type={post.type} />
                     <span aria-hidden className="max-2xl:hidden">{text.postTypes[post.type].one}</span>
                   </span>
                 </td>
-                <td>
+                <td className={cn(showClient && "max-2xl:pt-2")}>
+                  {/* Laptops have no room for a client column, so the name sits above the topic. */}
+                  {showClient && <span className="-mb-1.5 block truncate px-2 text-[15px] text-ink-soft 2xl:hidden">{post.clientName}</span>}
                   <TopicInput post={post} actions={actions} />
                 </td>
                 <td>

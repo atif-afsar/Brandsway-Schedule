@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, FileSpreadsheet, IndianRupee, Plus } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, IndianRupee, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -8,33 +8,36 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { ClientLogo } from "@/components/clients/client-logo";
 import { ChargeDialog, monthOf, PaymentDialog } from "@/components/payments/dialogs";
-import { Balance, PayBadge } from "@/components/payments/pay-status";
+import { Balance, PaidBar, PayBadge } from "@/components/payments/pay-status";
 import { Button } from "@/components/ui/button";
 import { inputStyle } from "@/components/ui/field";
 import { addDays, longDay, monthName } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { PAY_STATUSES, payState, totalDue, withoutOldUnpriced, type Charge, type PayStatus } from "@/lib/payments";
+import { isPartPaid, PAY_STATUSES, payState, totalDue, withoutOldUnpriced, type Charge, type Payment, type PayStatus } from "@/lib/payments";
 import { saveFile } from "@/lib/read-file";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 const PAGE = 50;
 
-export function PaymentList({ charges, now }: { charges: Charge[]; now: string }) {
+export function PaymentList({ charges, payments, now }: { charges: Charge[]; payments: Payment[]; now: string }) {
   const asked = useSearchParams().get("status");
   const [status, setStatus] = useState<PayStatus | "all">(PAY_STATUSES.find((key) => key === asked) ?? "all");
   const [client, setClient] = useState("");
   const [month, setMonth] = useState("");
   const [limit, setLimit] = useState(PAGE);
+  const [opened, setOpened] = useState<string>();
   const [paying, setPaying] = useState<Charge>();
   const [pricing, setPricing] = useState<Charge>();
 
   // Choosing a client or month shows everything, old months without a price too.
   const scope = (client || month ? charges : withoutOldUnpriced(charges)).filter((charge) => (!client || charge.clientId === client) && (!month || charge.start.startsWith(month)));
   const withState = scope.map((charge) => ({ charge, ...payState(charge, now) }));
+  // A month can be both overdue and part paid, so it is found under both.
+  const fits = (row: (typeof withState)[number], key: PayStatus) => row.status === key || (key === "part" && isPartPaid(row.charge));
   // What needs collecting comes first. The list already runs from newest to oldest.
   const shown = withState
-    .filter((row) => status === "all" || row.status === status)
+    .filter((row) => status === "all" || fits(row, status))
     .sort((a, b) => PAY_STATUSES.indexOf(a.status) - PAY_STATUSES.indexOf(b.status));
   const overdue = withState.filter((row) => row.status === "overdue").reduce((sum, row) => sum + row.balance, 0);
   const due = totalDue(scope, now);
@@ -115,7 +118,7 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
       />
       <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div role="group" aria-label="Payment status" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
-          {(["all", ...PAY_STATUSES] as const).filter((key) => key === "all" || key === status || withState.some((row) => row.status === key)).map((key) => (
+          {(["all", ...PAY_STATUSES] as const).filter((key) => key === "all" || key === status || withState.some((row) => fits(row, key))).map((key) => (
             <button
               key={key}
               aria-pressed={status === key}
@@ -123,7 +126,7 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
               className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 font-medium text-ink-soft hover:bg-ink/6 aria-pressed:bg-ink aria-pressed:text-white"
             >
               {key === "all" ? "All" : text.payStatus[key]}
-              <span className="tabular-nums opacity-85">{key === "all" ? scope.length : withState.filter((row) => row.status === key).length}</span>
+              <span className="tabular-nums opacity-85">{key === "all" ? scope.length : withState.filter((row) => fits(row, key)).length}</span>
             </button>
           ))}
         </div>
@@ -135,50 +138,72 @@ export function PaymentList({ charges, now }: { charges: Charge[]; now: string }
 
       {!shown.length && <p className="rounded-3xl border bg-surface p-8 text-center text-ink-soft">No months match these filters.</p>}
       <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-line lg:rounded-3xl lg:border lg:bg-surface">
-        {shown.slice(0, limit).map(({ charge, status: state }) => (
-          <li
-            key={charge.cycleId}
-            className="grid grid-cols-2 items-center gap-x-4 gap-y-3 max-lg:rounded-2xl max-lg:border max-lg:bg-surface max-lg:p-4 lg:grid-cols-[minmax(0,1.6fr)_8.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_10.5rem] lg:px-5 lg:py-3"
-          >
-            <Link href={`/clients/${charge.clientId}?tab=payments`} className="col-span-2 flex min-w-0 items-center gap-3 rounded-lg lg:col-span-1">
-              <ClientLogo name={charge.clientName} logo={charge.clientLogo} />
-              <span className="min-w-0 leading-snug">
-                <span className="block truncate text-[17px] font-semibold">{charge.clientName}</span>
-                <span className="block truncate text-[15px] text-ink-soft">{monthOf(charge)}</span>
-              </span>
-            </Link>
-            <span className="max-lg:col-span-2">
-              <PayBadge status={state} />
-            </span>
-            <span className="leading-snug">
-              <span className="block text-sm text-ink-faint">Price</span>
-              <span className="font-medium tabular-nums">{charge.price === null ? "Not set" : formatMoney(charge.price - charge.discount)}</span>
-            </span>
-            <span className="leading-snug">
-              <span className="block text-sm text-ink-faint">Received</span>
-              <span className="font-medium tabular-nums">{formatMoney(charge.received)}</span>
-            </span>
-            <span className="leading-snug max-lg:col-span-2">
-              <Balance charge={charge} now={now} />
-              {charge.dueDate && (state === "due" || state === "part" || state === "overdue") && (
-                <span className={cn("block text-[15px]", state === "overdue" ? "text-brand-deep" : "text-ink-faint")}>
-                  {state === "overdue" ? "Was due" : "By"} {longDay(charge.dueDate)}
+        {shown.slice(0, limit).map(({ charge, status: state }) => {
+          const parts = payments.filter((payment) => payment.cycleId === charge.cycleId && !payment.voided);
+          const open = opened === charge.cycleId;
+          return (
+            <li
+              key={charge.cycleId}
+              className="grid grid-cols-2 items-center gap-x-4 gap-y-3 max-lg:rounded-2xl max-lg:border max-lg:bg-surface max-lg:p-4 lg:grid-cols-[minmax(0,1.4fr)_8.5rem_minmax(0,1.5fr)_minmax(0,1fr)_10.5rem] lg:px-5 lg:py-3"
+            >
+              <Link href={`/clients/${charge.clientId}?tab=payments`} className="col-span-2 flex min-w-0 items-center gap-3 rounded-lg lg:col-span-1">
+                <ClientLogo name={charge.clientName} logo={charge.clientLogo} />
+                <span className="min-w-0 leading-snug">
+                  <span className="block truncate text-[17px] font-semibold">{charge.clientName}</span>
+                  <span className="block truncate text-[15px] text-ink-soft">{monthOf(charge)}</span>
                 </span>
-              )}
-            </span>
-            <span className="max-lg:col-span-2 lg:text-right">
-              {state === "unset" ? (
-                <Button look="plain" className="max-lg:w-full" onClick={() => setPricing(charge)} aria-label={`Set price: ${charge.clientName}, ${monthOf(charge)}`}>
-                  Set price
-                </Button>
-              ) : state !== "paid" ? (
-                <Button look="plain" className="px-3.5 max-lg:w-full" onClick={() => setPaying(charge)} aria-label={`Add payment: ${charge.clientName}, ${monthOf(charge)}`}>
-                  <Plus aria-hidden /> Add payment
-                </Button>
-              ) : null}
-            </span>
-          </li>
-        ))}
+              </Link>
+              <span className="flex flex-wrap gap-1.5 max-lg:col-span-2">
+                <PayBadge status={state} />
+                {state === "overdue" && isPartPaid(charge) && <PayBadge status="part" />}
+              </span>
+              <div className="max-lg:col-span-2 lg:pr-4">
+                <PaidBar charge={charge} />
+                {parts.length > 0 && (
+                  <button
+                    aria-expanded={open}
+                    onClick={() => setOpened(open ? undefined : charge.cycleId)}
+                    className="-mb-2 flex min-h-11 items-center gap-1 rounded-lg text-[15px] font-medium text-ink-soft hover:text-ink"
+                  >
+                    {parts.length === 1 ? "1 payment" : `${parts.length} payments`}
+                    <ChevronDown aria-hidden className={cn("size-4 transition-transform", open && "rotate-180")} />
+                  </button>
+                )}
+                {open && (
+                  <ul aria-label={`Payments from ${charge.clientName}`} className="mt-2 divide-y divide-line rounded-xl bg-sunken px-3">
+                    {parts.map((payment) => (
+                      <li key={payment.id} className="py-2 leading-snug">
+                        <span className="block font-semibold tabular-nums">{formatMoney(payment.amount)}</span>
+                        <span className="text-[15px] text-ink-soft">
+                          {text.methods[payment.method]} on {longDay(payment.paidOn)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <span className="leading-snug max-lg:col-span-2">
+                <Balance charge={charge} now={now} />
+                {charge.dueDate && (state === "due" || state === "part" || state === "overdue") && (
+                  <span className={cn("block text-[15px]", state === "overdue" ? "text-brand-deep" : "text-ink-faint")}>
+                    {state === "overdue" ? "Was due" : "By"} {longDay(charge.dueDate)}
+                  </span>
+                )}
+              </span>
+              <span className="max-lg:col-span-2 lg:text-right">
+                {state === "unset" ? (
+                  <Button look="plain" className="max-lg:w-full" onClick={() => setPricing(charge)} aria-label={`Set price: ${charge.clientName}, ${monthOf(charge)}`}>
+                    Set price
+                  </Button>
+                ) : state !== "paid" ? (
+                  <Button look="plain" className="px-3.5 max-lg:w-full" onClick={() => setPaying(charge)} aria-label={`Add payment: ${charge.clientName}, ${monthOf(charge)}`}>
+                    <Plus aria-hidden /> Add payment
+                  </Button>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
       </ul>
       {shown.length > limit && (
         <div className="mt-4 text-center">

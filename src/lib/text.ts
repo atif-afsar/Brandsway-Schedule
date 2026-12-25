@@ -10,8 +10,8 @@ export const text = {
   product: "Schedule",
 
   roles: {
-    owner: { name: "Owner / Manager", can: "Sees and manages everything: content, clients, payments, renewals and the team." },
-    manager: { name: "Social manager", can: "Plans, assigns and approves content for every client. Can't see prices." },
+    owner: { name: "Owner", can: "Sees and changes everything: content, clients, payments and logins." },
+    manager: { name: "Employee", can: "Sees and changes content for every client. Never sees prices or payments." },
     hr: { name: "HR", can: "Manages clients, prices and payments. Can't see post content." },
     creator: { name: "Creator", can: "Works on the posts assigned to them. Can't see anyone else's." },
   } satisfies Record<Role, { name: string; can: string }>,

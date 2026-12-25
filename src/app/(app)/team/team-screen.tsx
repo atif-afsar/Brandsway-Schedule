@@ -163,7 +163,7 @@ export function TeamScreen({ team, me }: { team: TeamMember[]; me: string }) {
                     }
                   >
                     <MenuItem onSelect={() => setOpen({ kind: "edit", person })}>
-                      <Pencil aria-hidden /> Edit details and roles
+                      <Pencil aria-hidden /> Edit details and login
                     </MenuItem>
                     {person.isActive && (
                       <MenuItem onSelect={() => makeLink(person)}>

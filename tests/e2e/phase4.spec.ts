@@ -40,17 +40,28 @@ test("HR records payments, and the owner corrects and voids them", async ({ page
   await row.getByRole("button", { name: /Add payment/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Amount received")).toHaveValue("20000");
+  await dialog.getByRole("radio", { name: /Part payment/ }).check();
+  await expect(dialog.getByLabel("Amount received")).toHaveValue("");
+  await expect(dialog.getByLabel("Amount received")).toBeFocused();
+  await dialog.getByRole("radio", { name: /Full amount/ }).check();
+  await expect(dialog.getByLabel("Amount received")).toHaveValue("20000");
   await dialog.getByLabel("Amount received").fill("0");
   await dialog.getByRole("button", { name: "Add payment" }).click();
   await expect(dialog.getByText("Enter an amount above zero")).toBeVisible();
   await dialog.getByLabel("Amount received").fill("10,000");
+  await expect(dialog.getByRole("radio", { name: /Part payment/ })).toBeChecked();
   await expect(dialog.getByText("₹10,000 will still be due")).toBeVisible();
+  await dialog.getByText("Add a reference or note").click();
   await dialog.getByLabel("Reference").fill("UPI-DEMO-1");
   await checkLayout(page);
   await page.screenshot({ path: info.outputPath("add.png"), ...shot });
   await dialog.getByRole("button", { name: "Add payment" }).click();
   await expect(row).toContainText("Part paid");
   await expect(row).toContainText("₹10,000 due");
+  await expect(row).toContainText("₹10,000 of ₹20,000 received");
+  await row.getByRole("button", { name: "1 payment" }).click();
+  await expect(row.getByRole("list")).toContainText("UPI on");
+  await checkLayout(page);
   await page.screenshot({ path: info.outputPath("payments.png"), fullPage: true, ...shot });
 
   // A due date in the past turns the same balance overdue. A discount can clear it.
@@ -65,6 +76,7 @@ test("HR records payments, and the owner corrects and voids them", async ({ page
   };
   await change("Payment due", addDays(now, -1));
   await expect(page.getByText("Overdue")).toBeVisible();
+  await expect(page.getByText("Part paid")).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "₹10,000 due" })).toBeVisible();
   await change("Discount", "30000");
   await expect(dialog.getByText("The discount can't be more than the price")).toBeVisible();

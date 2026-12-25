@@ -44,8 +44,8 @@ export function ImportScreen({ content, money, clients, people, known, now }: Pr
       const calendar = tracker < 0 && grids.some((grid) => has(grid, "content"));
       const payments = grids.findIndex((grid) => has(grid, "payments"));
       if (!grids.length) setProblem("This file has no rows in it.");
-      else if (calendar && !content) setProblem("This is a content calendar. Ask the owner or social manager to import it.");
-      else if (!calendar && !money) setProblem(tracker >= 0 || payments >= 0 ? "This is a payment sheet. Ask the owner or HR to import it." : "No content calendar was found in this file. Each tab needs a Date and a Post type column.");
+      else if (calendar && !content) setProblem("This is a content calendar. Ask someone who works on content to import it.");
+      else if (!calendar && !money) setProblem(tracker >= 0 || payments >= 0 ? "This is a payment sheet. Only the owner can import it." : "No content calendar was found in this file. Each tab needs a Date and a Post type column.");
       else {
         setFile({ name: picked.name, grids, kind: tracker >= 0 ? "tracker" : calendar ? "content" : "payments" });
         setTab(Math.max(tracker, payments, 0));

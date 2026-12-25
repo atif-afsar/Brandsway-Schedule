@@ -3,12 +3,12 @@
 import { Ellipsis, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { ChargeDialog, monthOf, PaymentDialog, VoidDialog } from "@/components/payments/dialogs";
-import { Balance, PayBadge } from "@/components/payments/pay-status";
+import { Balance, PaidBar, PayBadge } from "@/components/payments/pay-status";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { formatMoment, longDay } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { payState, totalDue, type Charge, type Payment } from "@/lib/payments";
+import { isPartPaid, payState, totalDue, type Charge, type Payment } from "@/lib/payments";
 import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
@@ -42,24 +42,25 @@ export function PaymentsTab({ charges, payments, owner, now }: Props) {
                   <h2 className="text-xl leading-snug font-bold">{monthOf(charge)}</h2>
                   {charge.start > now && <p className="text-[15px] text-ink-faint">Next month</p>}
                 </div>
-                <PayBadge status={status} />
+                <span className="flex flex-wrap gap-1.5">
+                  <PayBadge status={status} />
+                  {status === "overdue" && isPartPaid(charge) && <PayBadge status="part" />}
+                </span>
+              </div>
+              <div className="mt-4 max-w-md">
+                <PaidBar charge={charge} />
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-12">
-                <div>
-                  <dt className="text-sm text-ink-faint">Price</dt>
-                  <dd className="font-semibold tabular-nums">{charge.price === null ? "Not set" : formatMoney(charge.price - charge.discount)}</dd>
-                  {charge.discount > 0 && charge.price !== null && (
-                    <dd className="text-sm text-ink-soft">
+                {charge.discount > 0 && charge.price !== null && (
+                  <div>
+                    <dt className="text-sm text-ink-faint">Price</dt>
+                    <dd className="font-semibold tabular-nums">
                       {formatMoney(charge.price)} less {formatMoney(charge.discount)} discount
                     </dd>
-                  )}
-                </div>
+                  </div>
+                )}
                 <div>
-                  <dt className="text-sm text-ink-faint">Received</dt>
-                  <dd className="font-semibold tabular-nums">{formatMoney(charge.received)}</dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-ink-faint">Balance</dt>
+                  <dt className="text-sm text-ink-faint">Still to come</dt>
                   <dd>
                     <Balance charge={charge} now={now} />
                   </dd>

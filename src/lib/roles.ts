@@ -1,6 +1,9 @@
 export const ROLES = ["owner", "manager", "hr", "creator"] as const;
 export type Role = (typeof ROLES)[number];
 
+/** The two kinds of login the agency uses: Owner, and Employee ("manager" in the database). The other roles are no longer given out. */
+export const LOGINS = ["owner", "manager"] as const satisfies readonly Role[];
+
 export type Member = {
   id: string;
   fullName: string;

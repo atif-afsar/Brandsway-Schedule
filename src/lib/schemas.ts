@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ROLES, type Role } from "./roles";
+import { LOGINS, type Role } from "./roles";
 
 const optional = (max: number) =>
   z
@@ -29,9 +29,8 @@ export const memberSchema = z.object({
   jobTitle: optional(80),
   phone: optional(20).refine((value) => !value || /^\+?[\d\s()-]{8,20}$/.test(value), "Enter a valid phone number"),
   roles: z
-    .array(z.enum(ROLES))
-    .min(1, "Choose at least one role")
-    .transform((roles) => [...new Set(roles)]),
+    .array(z.enum(LOGINS))
+    .length(1, "Choose Owner or Employee"),
 });
 export const activeSchema = z.object({ active: z.boolean() });
 
