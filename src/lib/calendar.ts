@@ -172,7 +172,7 @@ export function readCalendar(grid: Grid, fileName: string, today: string): Calen
   };
 }
 
-/** Finds the team member behind a name such as "Saima / Atif". Only a clear match counts. */
+/** Finds the team member behind a name such as "Dev / Zoya". Only a clear match counts. */
 export function personFor(madeBy: string | null, people: { id: string; name: string }[]): string | null {
   const first = tidy((madeBy ?? "").split("/")[0]);
   if (!first) return null;
