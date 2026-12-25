@@ -145,7 +145,7 @@ This replaces Supabase from PRD section 13. Supabase can be self-hosted, but it 
 - [x] Holiday and empty rows do not become posts
 - [x] Links behind text such as "1 Dec" are saved as real URLs
 - [x] An import with an unresolved error saves nothing
-- [ ] Your real sheet layouts import correctly (tested only with invented sheets in the PRD layout)
+- [x] The real content workbook imports in one go (16 tabs, 400 posts). The payment sheet is still to be tested
 - [x] The same event never notifies twice
 
 ### Phase 8: Go live and rollout

@@ -10,18 +10,22 @@ import type { KnownClient } from "@/lib/import";
 import type { Person } from "@/lib/posts";
 import { MAX_SHEET_BYTES, readFile } from "@/lib/read-file";
 import { CONTENT_FIELDS, headings, matchColumns, PAYMENT_FIELDS, type Columns, type Grid } from "@/lib/sheet";
-import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { ImportClient } from "@/server/import";
-import { ContentImport } from "./content-import";
+import { CalendarImport } from "./calendar-import";
 import { PaymentImport } from "./payment-import";
 
 type Kind = "content" | "payments";
 type Props = { content: boolean; money: boolean; clients: ImportClient[]; people: Person[]; known: KnownClient[]; now: string };
 
+const has = (grid: Grid, kind: Kind) => {
+  const { columns } = kind === "content" ? matchColumns(grid, CONTENT_FIELDS) : matchColumns(grid, PAYMENT_FIELDS);
+  return kind === "content" ? "type" in columns && columns.type >= 0 && columns.date >= 0 : "client" in columns && columns.client >= 0 && columns.start >= 0;
+};
+
+/** One place for every sheet. The headings show whether it holds content or payments. */
 export function ImportScreen({ content, money, clients, people, known, now }: Props) {
-  const [kind, setKind] = useState<Kind>(content ? "content" : "payments");
-  const [file, setFile] = useState<{ name: string; grids: Grid[]; id: number }>();
+  const [file, setFile] = useState<{ name: string; grids: Grid[]; kind: Kind }>();
   const [tab, setTab] = useState(0);
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -34,10 +38,14 @@ export function ImportScreen({ content, money, clients, people, known, now }: Pr
     setReading(true);
     try {
       const grids = await readFile(picked);
+      const calendar = grids.some((grid) => has(grid, "content"));
+      const payments = grids.findIndex((grid) => has(grid, "payments"));
       if (!grids.length) setProblem("This file has no rows in it.");
+      else if (calendar && !content) setProblem("This is a content calendar. Ask the owner or social manager to import it.");
+      else if (!calendar && !money) setProblem(payments >= 0 ? "This is a payment sheet. Ask the owner or HR to import it." : "No content calendar was found in this file. Each tab needs a Date and a Post type column.");
       else {
-        setFile({ name: picked.name, grids, id: Date.now() });
-        setTab(0);
+        setFile({ name: picked.name, grids, kind: calendar ? "content" : "payments" });
+        setTab(Math.max(payments, 0));
       }
     } catch {
       setProblem("This file couldn't be read. Download it again as .xlsx, then try once more.");
@@ -48,31 +56,17 @@ export function ImportScreen({ content, money, clients, people, known, now }: Pr
   const grid = file?.grids[tab];
   return (
     <>
-      <PageHeader title={text.pages.import} note="Bring in your existing sheets. Nothing is saved until you check the preview and confirm." />
-      {content && money && (
-        <div role="group" aria-label="What to import" className="mb-5 flex max-w-sm rounded-xl border bg-surface">
-          {(["content", "payments"] as const).map((key) => (
-            <button
-              key={key}
-              aria-pressed={kind === key}
-              onClick={() => setKind(key)}
-              className="min-h-11 flex-1 rounded-xl font-semibold text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
-            >
-              {key === "content" ? "Content sheet" : "Payment sheet"}
-            </button>
-          ))}
-        </div>
-      )}
+      <PageHeader title="Import Excel" />
       {!file ? (
-        <Picker onFile={open} reading={reading} problem={problem} kind={kind} />
+        <Picker onFile={open} reading={reading} problem={problem} content={content} money={money} />
       ) : (
         <>
-          <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-3 rounded-3xl border bg-surface p-4 sm:p-5">
-            <p className="flex min-h-12 min-w-0 flex-1 basis-56 items-center gap-3 font-semibold">
+          <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <p className="flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-3 font-semibold">
               <FileSpreadsheet className="size-6 shrink-0 text-green" aria-hidden />
               <span className="truncate">{file.name}</span>
             </p>
-            {file.grids.length > 1 && (
+            {file.kind === "payments" && file.grids.length > 1 && (
               <SelectField label="Sheet tab" value={tab} onChange={(event) => setTab(Number(event.target.value))} className="w-full sm:w-64">
                 {file.grids.map((item, index) => (
                   <option key={index} value={index}>
@@ -81,19 +75,18 @@ export function ImportScreen({ content, money, clients, people, known, now }: Pr
                 ))}
               </SelectField>
             )}
-            <Button look="plain" className="min-h-12 max-sm:w-full" onClick={() => setFile(undefined)}>
+            <Button look="plain" onClick={() => setFile(undefined)}>
               Choose another file
             </Button>
           </div>
-          {grid && kind === "content" && (
-            <Matched key={`${file.id}-${tab}-content`} grid={grid} fields={CONTENT_FIELDS}>
-              {(header, columns) => <ContentImport grid={grid} header={header} columns={columns} clients={clients} people={people} now={now} />}
-            </Matched>
-          )}
-          {grid && kind === "payments" && (
-            <Matched key={`${file.id}-${tab}-payments`} grid={grid} fields={PAYMENT_FIELDS}>
-              {(header, columns) => <PaymentImport grid={grid} header={header} columns={columns} known={known} now={now} />}
-            </Matched>
+          {file.kind === "content" ? (
+            <CalendarImport grids={file.grids} fileName={file.name} clients={clients} people={people} now={now} />
+          ) : (
+            grid && (
+              <Matched key={tab} grid={grid} fields={PAYMENT_FIELDS}>
+                {(header, columns) => <PaymentImport grid={grid} header={header} columns={columns} known={known} now={now} />}
+              </Matched>
+            )
           )}
         </>
       )}
@@ -101,11 +94,10 @@ export function ImportScreen({ content, money, clients, people, known, now }: Pr
   );
 }
 
-function Picker({ onFile, reading, problem, kind }: { onFile: (file?: File) => void; reading: boolean; problem?: string; kind: Kind }) {
+function Picker({ onFile, reading, problem, content, money }: { onFile: (file?: File) => void; reading: boolean; problem?: string; content: boolean; money: boolean }) {
   const id = useId();
   const [over, setOver] = useState(false);
   const drag = (event: DragEvent, on: boolean) => (event.preventDefault(), setOver(on));
-  const wanted = Object.values(kind === "content" ? CONTENT_FIELDS : PAYMENT_FIELDS).map((field) => field.name);
   return (
     <div
       onDragOver={(event) => drag(event, true)}
@@ -114,9 +106,11 @@ function Picker({ onFile, reading, problem, kind }: { onFile: (file?: File) => v
       className={cn("rounded-3xl border bg-surface px-5 py-12 text-center sm:py-16", over && "border-ink bg-sunken")}
     >
       <FileSpreadsheet className="mx-auto size-10 text-ink-faint" aria-hidden />
-      <h2 className="mt-3 text-xl font-bold">{kind === "content" ? "Choose a client's content sheet" : "Choose your payment sheet"}</h2>
+      <h2 className="mt-3 text-xl font-bold">Choose your Excel file</h2>
       <p className="mx-auto mt-1 mb-6 max-w-md text-ink-soft">
-        Excel (.xlsx) is best, because CSV files lose the links behind words. In Google Sheets, use File, Download, Microsoft Excel.
+        {content && "Your content calendar with all clients, one tab each"}
+        {content && money && ". Or your payment sheet"}
+        {!content && "Your payment sheet"}. You see everything before it is saved.
       </p>
       <input id={id} type="file" accept=".xlsx,.csv" className="peer sr-only" disabled={reading} onChange={(event) => (onFile(event.target.files?.[0]), (event.target.value = ""))} />
       <label htmlFor={id} className={cn(buttonStyle(), "min-h-12 cursor-pointer px-6 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2")}>
@@ -126,7 +120,6 @@ function Picker({ onFile, reading, problem, kind }: { onFile: (file?: File) => v
       <div className="mx-auto mt-5 max-w-md text-left">
         <FormError>{problem}</FormError>
       </div>
-      <p className="mx-auto mt-6 max-w-md text-[15px] text-ink-faint">Columns it looks for: {wanted.join(", ")}.</p>
     </div>
   );
 }

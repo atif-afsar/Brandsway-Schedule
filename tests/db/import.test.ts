@@ -18,50 +18,61 @@ beforeEach(async () => {
 afterAll(() => t?.close());
 const count = async (table: string, where = "true") => Number((await t.admin.query(`select count(*) n from ${table} where ${where}`)).rows[0].n);
 
-describe("content import", () => {
-  const row = (more: object = {}) => ({ type: "post", date: now, topic: "From the sheet", caption: null, assignee_id: null, status: "idea", live_url: null, repeat: false, ...more });
-  const load = (rows: object[], months: object[] = [], who = t.demo.people.manager) =>
-    t.as<{ n: number }>(who, "select app.import_content($1, $2, $3) as n", [t.demo.first.client, JSON.stringify(months), JSON.stringify(rows)]);
-  const mine = () => count("posts", `client_id = '${t.demo.first.client}'`);
+describe("calendar import", () => {
+  const row = (more: object = {}) => ({ type: "post", date: now, topic: "From the sheet", caption: null, made_by: "Saba", assignee_id: null, status: "idea", live_url: null, asset_url: null, ...more });
+  const month = { start_date: addDays(now, -5), end_date: addDays(now, 25), status: "active" };
+  const past = { start_date: addDays(now, -35), end_date: addDays(now, -5), status: "completed" };
+  const load = async (rows: object[], { id = null as string | null, name = "Lantern Tea", ended = false, months = [month] as object[], who = t.demo.people.manager } = {}) =>
+    (await t.as<{ added: number; updated: number; skipped: number }>(who, "select * from app.import_calendar($1, $2, $3, 5, $4, $5, $6)", [id, name, ended, JSON.stringify({ post: 2 }), JSON.stringify(months), JSON.stringify(rows)]))[0];
+  const idOf = async (name: string) => (await t.admin.query("select id from clients where name = $1", [name])).rows[0].id as string;
 
-  test("saves everything, fills empty slots first, and alerts nobody", async () => {
-    const { first, people } = t.demo;
-    await t.admin.query("insert into posts (agency_id, client_id, cycle_id, type, publish_date) values ($1, $2, $3, 'post', $4)", [t.demo.agency, first.client, first.cycle, addDays(now, 1)]);
-    const before = await mine();
+  test("a new client arrives with months, posts and designs, and alerts nobody", async () => {
     const alerts = await count("notifications");
-    await load([row({ assignee_id: people.creator2, status: "posted", live_url: "https://example.com/p" }), row({ topic: "Second" })]);
-    expect(await mine()).toBe(before + 1);
+    const link = "https://drive.google.com/file/d/demo";
+    expect(await load([row({ date: addDays(now, -20), status: "posted" }), row({ asset_url: link, status: "internal_review" }), row({ topic: null, date: addDays(now, 3) })], { months: [past, month] })).toEqual({ added: 3, updated: 0, skipped: 0 });
+    const id = await idOf("Lantern Tea");
+    expect(await count("posts", `client_id = '${id}'`)).toBe(3);
+    expect(await count("post_versions", `asset_url = '${link}'`)).toBe(1);
     expect(await count("notifications")).toBe(alerts);
-    expect(await count("posts", "topic = 'From the sheet' and status = 'posted' and live_url is not null")).toBe(1);
+    expect((await t.admin.query("select status, renewal_decision d from cycles where client_id = $1 order by start_date", [id])).rows).toEqual([{ status: "completed", d: "renew" }, { status: "active", d: "pending" }]);
+    expect(await count("cycle_billing b join cycles y on y.id = b.cycle_id", `y.client_id = '${id}' and b.price_paise is null`)).toBe(2);
   });
 
-  test("adds past months, but never beside or after the current one", async () => {
-    const start = addDays(now, -40);
-    const month = { start_date: start, end_date: addDays(now, -10) };
-    await load([row({ date: addDays(now, -20) }), row({ date: addDays(now, -21), type: "reel" })], [month]);
-    expect(await count("cycles", "status = 'completed'")).toBe(1);
-    expect(await count("cycle_billing")).toBe(2);
-    await expect(load([row({ topic: "x" })], [{ start_date: addDays(now, -50), end_date: addDays(now, -35) }])).rejects.toThrow("CYCLE_OVERLAP");
-    await expect(load([row({ topic: "x" })], [{ start_date: addDays(now, 20), end_date: addDays(now, 50) }])).rejects.toThrow("MONTH_NOT_PAST");
+  test("the same file again changes nothing, and a newer file only adds and completes", async () => {
+    const rows = [row(), row({ topic: null, date: addDays(now, 2) }), row({ topic: null, date: addDays(now, 2) })];
+    await load(rows);
+    const id = await idOf("Lantern Tea");
+    expect(await load(rows, { id })).toEqual({ added: 0, updated: 0, skipped: 0 });
+    // Work done in the app is never undone by the sheet.
+    await t.admin.query("update posts set status = 'approved' where client_id = $1 and topic = 'From the sheet'", [id]);
+    expect(await load(rows, { id })).toEqual({ added: 0, updated: 0, skipped: 0 });
+    expect(await load([row({ status: "posted" }), row({ topic: "Now it has a topic", date: addDays(now, 2) }), rows[2], row({ topic: "New", type: "reel" }), row({ topic: "Too far", date: addDays(now, 80) })], { id })).toEqual({ added: 1, updated: 2, skipped: 1 });
+    expect(await count("posts", `client_id = '${id}'`)).toBe(4);
+    expect(await count("posts", `client_id = '${id}' and status = 'posted'`)).toBe(1);
   });
 
-  test("one bad row saves nothing", async () => {
-    const before = await mine();
-    await expect(load([row(), row({ topic: "Later", date: addDays(now, 60) })])).rejects.toThrow("NO_CYCLE_FOR_DATE");
-    await expect(load([row(), row({ topic: "Later", assignee_id: t.demo.people.former })])).rejects.toThrow("CANNOT_ASSIGN");
-    await expect(load([row(), row({ topic: "Later", status: "approved" })])).rejects.toThrow("FORBIDDEN");
-    expect(await mine()).toBe(before);
+  test("a client added by hand fills their empty slots first", async () => {
+    const { first, agency } = t.demo;
+    await t.admin.query("insert into posts (agency_id, client_id, cycle_id, type, publish_date) values ($1, $2, $3, 'post', $4)", [agency, first.client, first.cycle, addDays(now, 1)]);
+    const before = await count("posts", `client_id = '${first.client}'`);
+    const months = await count("cycles");
+    expect(await load([row()], { id: first.client })).toMatchObject({ added: 0, updated: 1 });
+    expect(await count("posts", `client_id = '${first.client}'`)).toBe(before);
+    // The month in the app keeps its own dates.
+    expect(await count("cycles")).toBe(months);
   });
 
-  test("the same import twice is refused, unless repeats are asked for", async () => {
-    await load([row()]);
-    await expect(load([row({ topic: " from THE sheet " })])).rejects.toThrow("IMPORT_REPEAT");
-    await load([row({ repeat: true })]);
-    expect(await count("posts", "topic = 'From the sheet'")).toBe(2);
+  test("an old client becomes inactive", async () => {
+    await load([row({ date: addDays(now, -20), status: "cancelled" })], { ended: true, months: [past] });
+    expect(await count("clients", "name = 'Lantern Tea' and status = 'inactive'")).toBe(1);
   });
 
-  test("HR and creators cannot import content", async () => {
-    for (const who of [t.demo.people.hr, t.demo.people.creator]) await expect(load([row()], [], who)).rejects.toThrow("FORBIDDEN");
+  test("one bad row saves nothing, and only managers may import", async () => {
+    await expect(load([row(), row({ assignee_id: t.demo.people.former })])).rejects.toThrow("CANNOT_ASSIGN");
+    await expect(load([row({ status: "approved" })])).rejects.toThrow("FORBIDDEN");
+    await expect(load([row()], { months: [{ ...month, status: "completed" }] })).rejects.toThrow("MONTH_NOT_PAST");
+    for (const who of [t.demo.people.hr, t.demo.people.creator]) await expect(load([row()], { who })).rejects.toThrow("FORBIDDEN");
+    expect(await count("clients", "name = 'Lantern Tea'")).toBe(0);
   });
 });
 

@@ -27,7 +27,7 @@ type Row = {
 
 const SELECT = `
   select p.id, p.client_id, c.name as client_name, c.logo_url, p.type, p.topic, p.publish_date, p.internal_due_date,
-         p.assignee_id, a.full_name as assignee_name, p.status, p.status_changed_at, p.live_url, p.updated_at::text as seen
+         p.assignee_id, coalesce(a.full_name, p.made_by) as assignee_name, p.status, p.status_changed_at, p.live_url, p.updated_at::text as seen
   from posts p
   join app.client_basics() c on c.id = p.client_id
   left join profiles a on a.id = p.assignee_id`;

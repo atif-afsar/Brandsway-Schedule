@@ -1,10 +1,10 @@
-import { cycleEnd, POST_TYPES, type PostType } from "./cycles";
+import { cycleEnd } from "./cycles";
 import { addDays, isDate } from "./dates";
 import { parseMoney } from "./money";
 
 /** One cell of a spreadsheet, reduced to what an import needs. */
 export type Cell = { text: string; date?: string; link?: string; number?: number; percent?: boolean };
-export type Grid = { name: string; rows: Cell[][] };
+export type Grid = { name: string; rows: Cell[][]; hidden?: boolean };
 
 const NOTHING: Cell = { text: "" };
 export const plain = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -15,10 +15,10 @@ export const tidy = (value: string) => value.replace(/\s+/g, " ").trim();
 export const CONTENT_FIELDS = {
   date: { name: "Date", required: true, words: ["date", "publishdate", "postdate", "postingdate"] },
   type: { name: "Post type", required: true, words: ["posttype", "type", "contenttype", "format"] },
-  topic: { name: "Content", required: true, words: ["content", "topic", "title", "caption", "contenttopic", "idea"] },
-  link: { name: "Post link", required: false, words: ["postlink", "link", "url", "livelink"] },
+  topic: { name: "Content", required: true, words: ["content", "postcontent", "topic", "title", "caption", "contenttopic", "idea"] },
+  link: { name: "Post link", required: false, words: ["postlink", "link", "url", "livelink", "postreellink", "reellink", "postreel", "post"] },
   person: { name: "Created by", required: false, words: ["createdby", "creator", "assignedto", "madeby", "designer"] },
-  done: { name: "Update", required: false, words: ["update", "updated", "status", "posted", "done"] },
+  done: { name: "Update", required: false, words: ["update", "updated", "status", "posted", "done", "upload", "uploaded", "updateby"] },
 } as const;
 export const PAYMENT_FIELDS = {
   client: { name: "Client name", required: true, words: ["clientname", "client", "name", "brand", "brandname"] },
@@ -40,7 +40,7 @@ export function matchColumns<K extends string>(grid: Grid, fields: Fields<K>): {
   let best = { header: 0, columns: Object.fromEntries(keys.map((key) => [key, -1])) as Columns<K>, found: 0 };
   grid.rows.slice(0, 25).forEach((row, header) => {
     const heads = row.map((cell) => plain(cell.text));
-    const columns = Object.fromEntries(keys.map((key) => [key, heads.findIndex((head) => fields[key].words.includes(head))])) as Columns<K>;
+    const columns = Object.fromEntries(keys.map((key) => [key, heads.findIndex((head) => fields[key].words.includes(head) || (head.startsWith("updateby") && fields[key].words.includes("updateby")))])) as Columns<K>;
     const found = keys.filter((key) => columns[key] >= 0).length;
     if (found > best.found) best = { header, columns, found };
   });
@@ -93,14 +93,6 @@ export const lacksYear = (cell: Cell) => !cell.date && readDate(cell, "dmy", 202
 
 // Content sheet (PRD section 9.1) ------------------------------------------------
 
-export function readType(value: string): PostType | "holiday" | "" | null {
-  const word = plain(value).replace(/s$/, "");
-  if (!word) return "";
-  if (word.includes("holiday")) return "holiday";
-  if (word === "storie") return "story";
-  if (word === "staticpost" || word === "static") return "post";
-  return POST_TYPES.find((type) => type === word) ?? null;
-}
 const TICKED = ["true", "yes", "done", "posted", "y", "1", "uploaded", "completed", "live"];
 export const isTicked = (cell: Cell) => TICKED.includes(plain(cell.text)) || /[✓✔☑✅]/.test(cell.text);
 
@@ -113,122 +105,6 @@ export function readLink(cell: Cell): string | null {
   } catch {
     return null;
   }
-}
-
-export type Existing = { cycles: { start: string; end: string }[]; posts: { date: string; type: PostType; topic: string | null }[] };
-export type ContentAnswers = {
-  order: DayOrder;
-  year: number;
-  /** Meaning of type words the app does not know. */
-  types: Record<string, PostType | "skip">;
-  /** Row-by-row choices: a type for rows without one, or skip. */
-  rows: Record<number, PostType | "skip" | "keep">;
-  /** Name as tidied text, to a person or nobody. */
-  people: Record<string, string | null>;
-  /** What to do with posts before today that were never ticked. */
-  past?: "posted" | "cancelled" | "idea";
-  /** Past months to add, as "start|end". */
-  months: { start: string; end: string }[];
-  /** Skip rows that no month covers. */
-  skipMonthless: boolean;
-};
-export type ContentRow = {
-  /** Row number as the spreadsheet shows it. */
-  row: number;
-  date: string | null;
-  type: PostType | null;
-  topic: string | null;
-  caption: string | null;
-  link: string | null;
-  person: string;
-  ticked: boolean;
-  typeWords: string;
-  /** Why it cannot be saved yet, or why it is left out. */
-  problem?: "date" | "type" | "untyped" | "month";
-  skipped?: "holiday" | "repeat" | "chosen" | "month";
-  /** A link cell with words but no address behind them. */
-  lostLink: boolean;
-  repeat: boolean;
-};
-
-const sameTopic = (a: string | null, b: string | null) => tidy(a ?? "").toLowerCase() === tidy(b ?? "").toLowerCase();
-
-export function readContent(grid: Grid, header: number, columns: Columns<ContentField>, answers: ContentAnswers, existing: Existing): { rows: ContentRow[]; empty: number } {
-  const rows: ContentRow[] = [];
-  let empty = 0;
-  const seen: Existing["posts"] = [...existing.posts];
-  const months = [...existing.cycles, ...answers.months];
-  for (let index = header + 1; index < grid.rows.length; index++) {
-    const cell = (field: ContentField) => grid.rows[index][columns[field]] ?? NOTHING;
-    const words = cell("topic").text.trim();
-    const typeWords = tidy(cell("type").text);
-    const link = readLink(cell("link"));
-    const holiday = readType(typeWords) === "holiday";
-    const hasContent = Boolean(words || link);
-    // A date or an unticked box alone is an empty row.
-    if (!hasContent && (!typeWords || holiday)) {
-      empty++;
-      continue;
-    }
-    const number = index + 1;
-    const choice = answers.rows[number];
-    const date = readDate(cell("date"), answers.order, answers.year);
-    const known = readType(typeWords);
-    const mapped = known === null ? answers.types[plain(typeWords)] : undefined;
-    const type = choice && choice !== "skip" && choice !== "keep" ? choice : known && known !== "holiday" ? known : mapped && mapped !== "skip" ? mapped : null;
-    // A long cell is really a caption. Its first line becomes the topic.
-    const first = tidy(words.split("\n")[0]);
-    const long = words.length > 200 || words.includes("\n");
-    const row: ContentRow = {
-      row: number,
-      date,
-      type,
-      topic: (first.length > 200 ? `${first.slice(0, 197)}...` : first) || null,
-      caption: long ? words.slice(0, 5000) : null,
-      link,
-      person: tidy(cell("person").text),
-      ticked: isTicked(cell("done")),
-      typeWords,
-      lostLink: !link && Boolean(cell("link").text.trim()),
-      repeat: false,
-    };
-    if (choice === "skip" || mapped === "skip") row.skipped = "chosen";
-    else if (!type) row.problem = known === null ? "type" : "untyped";
-    else if (!date) row.problem = "date";
-    else {
-      row.repeat = seen.some((post) => post.date === date && post.type === type && sameTopic(post.topic, row.topic));
-      if (row.repeat && choice !== "keep") row.skipped = "repeat";
-      else if (!months.some((month) => date >= month.start && date < month.end)) {
-        if (answers.skipMonthless) row.skipped = "month";
-        else row.problem = "month";
-      }
-      if (!row.skipped) seen.push({ date, type, topic: row.topic });
-    }
-    rows.push(row);
-  }
-  return { rows, empty };
-}
-
-/** Whole past months that would cover these dates, counted back from the client's first month. */
-export function missingMonths(dates: string[], cycles: { start: string; end: string }[], billingDay: number, today: string): { start: string; end: string }[] {
-  const made: { start: string; end: string }[] = [];
-  const covered = (date: string) => [...cycles, ...made].some((month) => date >= month.start && date < month.end);
-  const last = cycles.map((cycle) => cycle.start).sort().at(-1);
-  for (const date of [...dates].sort()) {
-    if (covered(date) || (last && date >= last)) continue;
-    // Start from the billing day on or before this date, then trim to fit between the months around it.
-    let start = `${date.slice(0, 8)}01`;
-    const day = (month: string) => cycleEnd(addDays(`${month.slice(0, 8)}01`, -1).slice(0, 8) + "01", billingDay);
-    start = day(start);
-    if (start > date) start = day(addDays(`${date.slice(0, 8)}01`, -1));
-    let end = cycleEnd(start, billingDay);
-    for (const month of [...cycles, ...made]) {
-      if (month.end <= date && month.end > start) start = month.end;
-      if (month.start > date && month.start < end) end = month.start;
-    }
-    if (end <= today) made.push({ start, end });
-  }
-  return made;
 }
 
 // Payment sheet (PRD section 9.2) --------------------------------------------------

@@ -133,7 +133,7 @@ export function TableView({ posts, people, now, actions, onOpen, showClient, cho
                     }}
                     className={cn("h-11 w-full cursor-pointer truncate rounded-lg bg-transparent px-1 hover:bg-ground", !post.assigneeId && "text-ink-faint")}
                   >
-                    <option value="">Unassigned</option>
+                    <option value="">{(!post.assigneeId && post.assigneeName) || "Unassigned"}</option>
                     {post.assigneeId && !people.some((person) => person.id === post.assigneeId) && (
                       <option value={post.assigneeId}>{post.assigneeName}</option>
                     )}

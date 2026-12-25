@@ -10,6 +10,10 @@ describe("cycle dates", () => {
     expect(cycleEnd("2027-02-28", 30)).toBe("2027-03-30");
     expect(cycleEnd("2028-01-31", 31)).toBe("2028-02-29");
   });
+  test("a month that starts on an unusual day never comes out longer than a month", () => {
+    expect(cycleEnd("2027-01-01", 12)).toBe("2027-02-01");
+    expect(cycleEnd("2027-01-20", 5)).toBe("2027-02-20");
+  });
   test("December rolls into the next year", () => expect(cycleEnd("2026-12-31", 31)).toBe("2027-01-31"));
   test("bad dates are caught", () => {
     expect(isDate("2027-02-30")).toBe(false);

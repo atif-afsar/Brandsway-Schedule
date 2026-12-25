@@ -15,6 +15,7 @@ export type PostRow = {
   date: string;
   dueDate: string | null;
   assigneeId: string | null;
+  /** Without an assignee, the name written in the old sheet. */
   assigneeName: string | null;
   status: PostStatus;
   /** When the status last changed. */

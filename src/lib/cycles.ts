@@ -12,9 +12,11 @@ export const packageTotal = (pack: Package) => POST_TYPES.reduce((sum, type) => 
  * a day-30 client goes 30 Jan, 28 Feb, 30 Mar.
  */
 export function cycleEnd(start: string, billingDay = Number(start.slice(8))): string {
-  const [year, month] = start.split("-").map(Number);
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month, Math.min(billingDay, lastDay))).toISOString().slice(0, 10);
+  const [year, month, day] = start.split("-").map(Number);
+  const inMonth = (offset: number, wanted: number) => Math.min(wanted, new Date(Date.UTC(year, month + offset, 0)).getUTCDate());
+  // A month that starts on another day than usual runs a full month from there. It must never come out longer.
+  const wanted = day === inMonth(0, billingDay) ? billingDay : day;
+  return new Date(Date.UTC(year, month, inMonth(1, wanted))).toISOString().slice(0, 10);
 }
 
 /** Spreads a package evenly over a cycle, mixing the types and leaving Sundays free. */

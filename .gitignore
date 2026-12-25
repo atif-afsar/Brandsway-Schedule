@@ -46,3 +46,8 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /private-sheets/
+
+# real client sheets
+*.xlsx
+*.xls
+*.csv

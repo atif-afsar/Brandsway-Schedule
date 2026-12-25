@@ -366,7 +366,7 @@ export function PostPanel({ id, initial, manages, people, now }: Props) {
                 actions.change(post, { assigneeId }, { assigneeId, assigneeName: people.find((person) => person.id === assigneeId)?.name ?? null });
               }}
             >
-              <option value="">Unassigned</option>
+              <option value="">{(!post.assigneeId && post.assigneeName) || "Unassigned"}</option>
               {post.assigneeId && !people.some((person) => person.id === post.assigneeId) && <option value={post.assigneeId}>{post.assigneeName}</option>}
               {people.map((person) => (
                 <option key={person.id} value={person.id}>

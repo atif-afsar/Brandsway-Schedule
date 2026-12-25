@@ -14,7 +14,7 @@ export async function readFile(file: File): Promise<Grid[]> {
     : XLSX.read(await file.arrayBuffer(), { type: "array", cellNF: true, cellFormula: true, cellHTML: false });
   const date1904 = Boolean(book.Workbook?.WBProps?.date1904);
 
-  return book.SheetNames.map((name) => {
+  return book.SheetNames.map((name, index) => {
     const sheet = book.Sheets[name];
     if (!sheet?.["!ref"]) return { name, rows: [] };
     const { e: last } = XLSX.utils.decode_range(sheet["!ref"]);
@@ -26,8 +26,8 @@ export async function readFile(file: File): Promise<Grid[]> {
     }
     // A cell merged downwards, such as one date for two posts, counts for every row it covers.
     for (const { s, e } of sheet["!merges"] ?? [])
-      for (let r = s.r + 1; r <= Math.min(e.r, rows.length - 1); r++) if (s.c < MAX_COLUMNS && rows[r]) rows[r][s.c] = rows[s.r][s.c];
-    return { name, rows };
+      for (let r = s.r + 1; r <= Math.min(e.r, rows.length - 1); r++) if (rows[r]?.[s.c] && rows[s.r]?.[s.c]) rows[r][s.c] = rows[s.r][s.c];
+    return { name, rows, hidden: Boolean(book.Workbook?.Sheets?.[index]?.Hidden) };
   }).filter((grid) => grid.rows.some((row) => row.some((cell) => cell.text)));
 
   function toCell(cell: import("xlsx").CellObject | undefined): Cell {

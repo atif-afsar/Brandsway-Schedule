@@ -1,31 +1,10 @@
 import { z } from "zod";
 import { date, packageSchema, PAYMENT_METHODS, type PaymentMethod } from "./clients";
-import { POST_TYPES, spreadSlots, type Package } from "./cycles";
+import { spreadSlots, type Package } from "./cycles";
 import { parseMoney } from "./money";
 import { sameName, type PaymentRow } from "./sheet";
 
 const month = z.object({ start: date, end: date });
-const words = (max: number) => z.string().trim().max(max).nullable();
-export const contentImportSchema = z.object({
-  months: z.array(month).max(60),
-  rows: z
-    .array(
-      z.object({
-        type: z.enum(POST_TYPES),
-        date,
-        topic: words(200),
-        caption: words(5000),
-        assigneeId: z.uuid().nullable(),
-        status: z.enum(["idea", "posted", "cancelled"]),
-        liveUrl: z.url({ protocol: /^https$/ }).max(1100).nullable(),
-        repeat: z.boolean(),
-      }),
-    )
-    .min(1)
-    .max(2000),
-});
-export type ContentImport = z.input<typeof contentImportSchema>;
-
 const paise = z.number().int().min(0).max(1e13);
 export const paymentImportSchema = z.object({
   clients: z

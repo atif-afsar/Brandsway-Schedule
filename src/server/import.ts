@@ -1,20 +1,11 @@
 import "server-only";
-import type { PostType } from "@/lib/cycles";
 import type { KnownClient } from "@/lib/import";
-import type { Existing } from "@/lib/sheet";
 import type { Member } from "@/lib/roles";
 import { asMember } from "./db";
 
-export type ImportClient = { id: string; name: string; billingDay: number };
+export type ImportClient = { id: string; name: string };
 export const listImportClients = (member: Member) =>
-  asMember(member.id, (db) => db<ImportClient>('select id, name, billing_day as "billingDay" from clients order by lower(name)'));
-
-/** What a client already has, so the preview can spot repeats and missing months. */
-export const existingContent = (member: Member, clientId: string): Promise<Existing> =>
-  asMember(member.id, async (db) => ({
-    cycles: await db<{ start: string; end: string }>("select start_date as start, end_date as end from cycles where client_id = $1 order by start_date", [clientId]),
-    posts: await db<{ date: string; type: PostType; topic: string | null }>("select publish_date as date, type, topic from posts where client_id = $1", [clientId]),
-  }));
+  asMember(member.id, (db) => db<ImportClient>("select id, name from clients order by lower(name)"));
 
 export const listKnownClients = (member: Member) =>
   asMember(member.id, (db) =>

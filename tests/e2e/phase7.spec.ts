@@ -30,73 +30,57 @@ function workbook(tabs: Record<string, Value[][]>) {
   return { name: "sheet.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from(XLSX.write(book, { type: "buffer", bookType: "xlsx" })) };
 }
 
-test("a content sheet is checked, corrected and imported in one go", async ({ page, baseURL }, info) => {
-  const name = `Saffron House ${info.project.name}`;
+test("a workbook with every client is imported with one button", async ({ page }, info) => {
+  const [one, two] = [`Saffron House ${info.project.name}`, `Olive Gym ${info.project.name}`];
   await signIn(page, "owner");
   await expect(heading(page, "Dashboard")).toBeVisible();
-  const made = await page.request.post("/api/clients", {
-    headers: { origin: baseURL! },
-    data: { profile: { name, platforms: ["instagram"], brandColors: [] }, package: { post: 3 }, billing: null, dates: { startDate: addDays(now, -10), endDate: addDays(now, 20) } },
-  });
-  expect(made.ok(), await made.text()).toBe(true);
-  const { id } = await made.json();
   const day = (offset: number) => ({ date: addDays(now, offset) });
+  const heads = ["Day", "Date", "Content Type", "Post Content ", "Post/Reel", "Created by", "Update"];
+  const design = "https://drive.google.com/file/d/demo/view";
   const file = workbook({
     Notes: [["Hello"]],
-    [name]: [
-      ["DAY", "DATE", "POST TYPE", "CONTENT", "POST LINK", "CREATED BY", "UPDATE"],
-      ["Mon", day(-3), " Post ", "Opening offer", { text: "1 Dec", link: "https://www.instagram.com/p/offer/" }, " Dev ", true],
-      ["Tue", day(-2), "Holiday", "", "", "", false],
-      ["Wed", day(-1), "Reel", "Kitchen tour", "", "Zoya Mirza", false],
-      ["Thu", day(1), "", "", "", "", false],
-      ["Fri", day(2), "Collab", "With a chef", "soon", "Somebody", false],
-      ["Sat", day(3), "Holiday", "Festival wishes", "", "", false],
-      ["Sun", day(-25), "Post", "Last month's post", "", "Dev Nair", true],
-      ["Mon", "someday", "Post", "No real date", "", "", false],
+    [one]: [
+      heads,
+      ["", "", "", "Month Start", "", "", ""],
+      ["Mon", day(-40), "Post", "Never posted", "", "", false],
+      ["Mon", day(-5), "Crousel", "Opening offer", { text: "20 Dec", link: design }, "SOMEBODY", true],
+      ["Tue", day(-4), "Hoilday", "", "", "", false],
+      ["Wed", day(-3), "Reel", "Kitchen tour", "", "Dev", false],
+      ["Fri", day(2), "Post", "", "", "", false],
     ],
+    [two]: [heads, ["Mon", day(-1), "Reel", "Leg day", "", "", true]],
   });
   await page.goto("/import");
-  await expect(heading(page, "Import")).toBeVisible();
+  await expect(heading(page, "Import Excel")).toBeVisible();
   await checkLayout(page);
   await page.getByLabel("Choose file").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("x") });
   await expect(page.getByText("Choose an Excel (.xlsx) or CSV file")).toBeVisible();
   await page.getByLabel("Choose file").setInputFiles(file);
-  // The first tab has none of the columns, so it asks. The client's own tab is recognised by its name.
-  await expect(page.getByRole("heading", { name: "Match the columns" })).toBeVisible();
-  await page.getByLabel("Sheet tab").selectOption({ label: name });
-  await expect(page.getByLabel("Which client is this sheet for?")).toHaveValue(id);
-
-  const confirm = page.getByRole("button", { name: /^Import \d+ posts?$/ });
-  await expect(page.getByText("5 things left to settle")).toBeVisible();
-  await expect(confirm).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "2 clients found in this file" })).toBeVisible();
+  await expect(page.getByText("no posts to read: Notes")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 post from finished months was never ticked" })).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(one) }).click();
+  await expect(page.getByText("Opening offer")).toBeVisible();
   await checkLayout(page);
-  await page.screenshot({ path: info.outputPath("questions.png"), ...shot });
-  await page.getByRole("radiogroup", { name: "Type for Collab" }).getByText("Reel").click();
-  await page.getByLabel("Type for row 7").selectOption("post");
-  await page.getByRole("button", { name: "Leave it out" }).click();
-  await page.getByRole("radiogroup", { name: "Rows outside the client's months" }).getByText("Add 1 past month").click();
-  await page.getByRole("radiogroup", { name: "Past posts that are not ticked" }).getByText("They were cancelled").click();
-  await expect(page.getByLabel("Dev", { exact: true }).locator("option:checked")).toHaveText("Dev Nair");
-  await expect(page.getByText("2 empty or holiday rows skipped.")).toBeVisible();
-  await expect(page.getByText("No web address was found behind the post link in row 6")).toBeVisible();
-  await expect(confirm).toHaveText("Import 5 posts");
-  await checkLayout(page);
-  await page.screenshot({ path: info.outputPath("ready.png"), ...shot });
-  await confirm.click();
-  await expect(page.getByRole("heading", { name: `5 posts added to ${name}` })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("workbook.png"), ...shot });
+  await page.getByRole("checkbox", { name: `Include ${two}` }).uncheck();
+  await page.getByRole("checkbox", { name: `Include ${two}` }).check();
+  await page.getByRole("button", { name: "Add 2 clients, 5 posts" }).click();
+  await expect(page.getByRole("heading", { name: "2 clients ready" })).toBeVisible();
+  await expect(page.getByText("5 posts added")).toBeVisible();
+  await page.getByRole("link", { name: "See all clients" }).click();
+  await expect(page.getByRole("link", { name: new RegExp(two) })).toBeVisible();
+  await page.getByRole("link", { name: new RegExp(one) }).click();
+  await expect(heading(page, one)).toBeVisible();
+  await page.getByRole("button", { name: "Table" }).click();
+  await expect(page.getByText("Kitchen tour").or(page.locator('input[value="Kitchen tour"]')).filter({ visible: true }).first()).toBeVisible();
 
-  const posts = (await (await page.request.get(`/api/clients/${id}/import`)).json()) as { posts: { topic: string | null }[]; cycles: unknown[] };
-  // Three empty slots: two are used by the sheet's posts and one is left. Two reels and one old post are extra.
-  expect(posts.posts).toHaveLength(6);
-  expect(posts.cycles).toHaveLength(2);
-  await page.getByRole("link", { name: `Open ${name}` }).click();
-  await expect(page.getByText("With a chef").or(page.locator('input[value="With a chef"]')).filter({ visible: true }).first()).toBeVisible();
-
-  // The same file again adds nothing by itself.
+  // The same file again adds nothing.
   await page.goto("/import");
   await page.getByLabel("Choose file").setInputFiles(file);
-  await page.getByLabel("Sheet tab").selectOption({ label: name });
-  await expect(page.getByText(/look the same as a post already here/)).toBeVisible();
+  await expect(page.getByText("Already here: updates only")).toHaveCount(2);
+  await page.getByRole("button", { name: "Update 2 clients, 5 posts" }).click();
+  await expect(page.getByRole("heading", { name: "Everything was already here" })).toBeVisible();
 });
 
 test("a payment sheet adds clients, prices and payments", async ({ page, baseURL }, info) => {
