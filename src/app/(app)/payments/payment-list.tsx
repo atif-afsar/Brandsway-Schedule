@@ -22,7 +22,7 @@ import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 const PAGE = 50;
-const COLUMNS = "gap-x-6 lg:grid-cols-[minmax(0,1.5fr)_7rem_minmax(0,1.5fr)_minmax(0,1fr)_9.75rem]";
+const COLUMNS = "gap-x-5 lg:grid-cols-[minmax(0,1.55fr)_6.5rem_minmax(0,1.6fr)_minmax(0,0.95fr)_9.5rem]";
 
 export function PaymentList({ charges, payments, now }: { charges: Charge[]; payments: Payment[]; now: string }) {
   const asked = useSearchParams().get("status");
