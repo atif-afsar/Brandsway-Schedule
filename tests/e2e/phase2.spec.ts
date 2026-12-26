@@ -59,7 +59,7 @@ test("owner adds a client with a logo, package, dates and price", async ({ page 
   await expect(page.getByText("0 of 8 posted")).toBeVisible();
   const last = longDay(addDays(cycleEnd(today()), -1));
   await expect(page.getByRole("heading", { level: 2, name: `${shortDay(today())} to ${last}` })).toBeVisible();
-  await page.getByRole("button", { name: "Table" }).click();
+  await page.getByRole("button", { name: "List" }).click();
   await expect(page.getByRole("button", { name: "Status: Not started. Change" }).filter({ visible: true })).toHaveCount(13);
   await page.getByRole("button", { name: "Calendar" }).click();
   await checkLayout(page);

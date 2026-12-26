@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import * as XLSX from "xlsx";
 import { DEMO_PASSWORD } from "../../scripts/demo-lib";
-import { addDays, today } from "../../src/lib/dates";
+import { addDays, dayName, today, weekday } from "../../src/lib/dates";
 import { checkLayout, heading, signIn } from "./helpers";
 
 const now = today();
@@ -72,15 +72,47 @@ test("a workbook with every client is imported with one button", async ({ page }
   await expect(page.getByRole("link", { name: new RegExp(two) })).toBeVisible();
   await page.getByRole("link", { name: new RegExp(one) }).click();
   await expect(heading(page, one)).toBeVisible();
-  await page.getByRole("button", { name: "Table" }).click();
-  await expect(page.getByText("Kitchen tour").or(page.locator('input[value="Kitchen tour"]')).filter({ visible: true }).first()).toBeVisible();
+  // It opens like the tab in Excel: every day in order, with the same words, names, links and ticks.
+  const cell = (label: string | RegExp) => page.getByLabel(label).filter({ visible: true });
+  await expect(cell(/^Content for .*Carousel$/)).toHaveValue("Opening offer");
+  await expect(cell("Posted: Opening offer")).toBeChecked();
+  await expect(cell("Posted: Kitchen tour")).not.toBeChecked();
+  await expect(cell("Created by, for Kitchen tour")).toHaveValue("Dev Nair");
+  await expect(page.getByRole("link", { name: "Open link: Opening offer" }).filter({ visible: true })).toHaveAttribute("href", design);
+  await expect(page.getByText("Holiday", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await checkLayout(page);
+  await page.screenshot({ path: info.outputPath("sheet.png"), ...shot });
 
   // The same file again adds nothing.
   await page.goto("/import");
   await page.getByLabel("Choose file").setInputFiles(file);
-  await expect(page.getByText("Already here: updates only")).toHaveCount(2);
+  await expect(page.getByText("Already here: will match this file")).toHaveCount(2);
   await page.getByRole("button", { name: "Update 2 clients, 5 posts" }).click();
-  await expect(page.getByRole("heading", { name: "Everything was already here" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Everything already matches your Excel" })).toBeVisible();
+
+  // An edited file changes the same posts, and a deleted row goes away.
+  const edited = workbook({ [one]: [heads, ["Mon", day(-40), "Post", "Never posted", "", "", false], ["Mon", day(-5), "Post", "Opening offer, 20% off", { text: "20 Dec", link: design }, "Atul", true], ["Wed", day(-3), "Reel", "Kitchen tour", "", "Dev", true], ["Fri", day(2), "", "", "", "", false]] });
+  await page.goto("/import");
+  await page.getByLabel("Choose file").setInputFiles(edited);
+  await page.getByRole("button", { name: "Update 1 client, 3 posts" }).click();
+  await expect(page.getByText("2 posts updated. 1 post removed, because it is not in your Excel")).toBeVisible();
+  await page.goto("/clients");
+  await page.getByRole("link", { name: new RegExp(one) }).click();
+  await expect(cell(/^Content for .*Post$/)).toHaveValue("Opening offer, 20% off");
+  await expect(cell("Posted: Kitchen tour")).toBeChecked();
+
+  // Changes in the sheet are saved at once: a new post, its words, name and tick.
+  const free = weekday(now) === 0 ? addDays(now, 1) : now;
+  await cell(`Add a post on ${dayName(free)}`).selectOption("reel");
+  await cell(`Content for ${dayName(free)}, Reel`).fill("Behind the counter");
+  await page.keyboard.press("Enter");
+  await cell("Created by, for Behind the counter").fill("Zaid");
+  await page.keyboard.press("Enter");
+  await cell("Posted: Behind the counter").check();
+  await expect(page.getByText("Moved to Posted")).toBeVisible();
+  await page.reload();
+  await expect(cell("Posted: Behind the counter")).toBeChecked();
+  await expect(cell("Created by, for Behind the counter")).toHaveValue("Zaid");
 });
 
 test("a payment sheet adds clients, prices and payments", async ({ page, baseURL }, info) => {

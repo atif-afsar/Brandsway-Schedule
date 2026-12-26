@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Columns3, ListFilter, ListPlus, Plus, Rows3, X } from "lucide-react";
+import { CalendarDays, Columns3, ListFilter, ListPlus, Plus, Rows3, Table2, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -17,12 +17,13 @@ import { NewPost } from "./new-post";
 import { DateButton } from "./parts";
 import { PlanMonth } from "./plan-month";
 import { PostSheet, useOpenPost } from "./post-sheet";
+import { SheetView } from "./sheet-view";
 import { TableView } from "./table-view";
 import { usePosts } from "./use-posts";
 
-const VIEWS = { table: ["Table", Rows3], calendar: ["Calendar", CalendarDays], board: ["Board", Columns3] } as const;
+const VIEWS = { sheet: ["Sheet", Table2], table: ["List", Rows3], calendar: ["Calendar", CalendarDays], board: ["Board", Columns3] } as const;
 type View = keyof typeof VIEWS;
-const FILTERS = ["client", "person", "type", "status", "day"] as const;
+const FILTERS = ["person", "type", "status", "day"] as const;
 
 type Props = {
   posts: PostRow[];
@@ -39,7 +40,7 @@ type Props = {
   lead?: ReactNode;
 };
 
-/** Table, calendar and board over the same posts, with shared filters, selection and post panel. */
+/** Sheet, list, calendar and board over the same posts, with shared filters, selection and post panel. */
 export function Workspace({ posts: server, from, to, now, people, clients: active, clientId, defaultView, lead }: Props) {
   const { posts, actions, dialog } = usePosts(server);
   const clients = clientId ? active.filter((client) => client.id === clientId) : active;
@@ -52,10 +53,13 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
   const [adding, setAdding] = useState(false);
   const [planning, setPlanning] = useState(false);
 
-  const view: View = Object.hasOwn(VIEWS, query.get("view") ?? "") ? (query.get("view") as View) : defaultView;
   const filter = (name: (typeof FILTERS)[number]) => query.get(name) ?? "";
   const lateOnly = query.get("late") === "1";
   const used = FILTERS.filter((name) => filter(name)).length;
+  // A link to late or filtered posts means a list. Otherwise it opens like the Excel file, one client at a time.
+  const view: View = Object.hasOwn(VIEWS, query.get("view") ?? "") ? (query.get("view") as View) : lateOnly || used ? "table" : defaultView;
+  const tabs = clientOptions(clients, posts);
+  const client = clientId ?? (query.get("client") || (view === "sheet" ? (tabs[0]?.[0] ?? "") : ""));
   function set(values: Record<string, string>) {
     const url = new URL(window.location.href);
     for (const [name, value] of Object.entries(values)) {
@@ -67,7 +71,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
 
   const matching = posts.filter(
     (post) =>
-      (!filter("client") || post.clientId === filter("client")) &&
+      (!client || post.clientId === client) &&
       (!filter("person") || (post.assigneeId ?? "none") === filter("person")) &&
       (!filter("type") || post.type === filter("type")) &&
       (!filter("status") || post.status === filter("status")) &&
@@ -81,7 +85,8 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
   // The table starts with the work that is left. Finished posts from earlier days are one tap away.
   const finished = all.filter((post) => isDone(post.status) && post.date < now);
   const folds = view === "table" && finished.length > 0 && finished.length < all.length && !filter("status") && !filter("day");
-  const shown = folds && !showFinished ? all.filter((post) => !finished.includes(post)) : all;
+  const finishedHidden = folds && !showFinished;
+  const shown = finishedHidden ? all.filter((post) => !finished.includes(post)) : all;
   const elsewhere = lateOnly && view === "calendar" ? late.filter((post) => !inRange(post)).length : 0;
   const chosen = new Set(shown.filter((post) => selected.has(post.id)).map((post) => post.id));
   const open = (post: PostRow) => opened.open(post);
@@ -105,8 +110,37 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
     </label>
   );
 
+  const openTab = (id: string) => set({ client: id, view: id ? (view === "table" ? "sheet" : view) : view === "sheet" ? "table" : view, late: "" });
+
   return (
     <>
+      {!clientId && tabs.length > 0 && (
+        <>
+          <label className="mb-3 block sm:hidden">
+            <span className="sr-only">Client</span>
+            <select value={client} onChange={(event) => openTab(event.target.value)} className={cn(inputStyle, "h-12 truncate px-3.5 text-[17px] font-bold")}>
+              <option value="">All clients</option>
+              {tabs.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div role="group" aria-label="Client" className="mb-4 flex flex-wrap gap-1.5 max-sm:hidden">
+            {[["", "All clients"], ...tabs].map(([id, name]) => (
+              <button
+                key={id}
+                aria-pressed={client === id}
+                onClick={() => openTab(id)}
+                className="min-h-11 max-w-64 truncate rounded-xl border bg-surface px-3.5 text-[15px] font-semibold text-ink-soft hover:border-line-strong aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {lead}
         <div role="group" aria-label="View" className="flex rounded-xl border bg-surface max-sm:w-full">
@@ -127,15 +161,15 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
         {(late.length > 0 || lateOnly) && (
           <button
             aria-pressed={lateOnly}
-            onClick={() => set({ late: lateOnly ? "" : "1" })}
+            onClick={() => set(lateOnly ? { late: "" } : { late: "1", ...(view === "sheet" && { view: "table", client }) })}
             className="min-h-11 rounded-xl border bg-surface px-3.5 text-[15px] font-semibold text-brand-deep aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
           >
             Late ({late.length})
           </button>
         )}
-        <Button look="plain" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="px-3.5">
+        {view !== "sheet" && <Button look="plain" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="px-3.5">
           <ListFilter aria-hidden /> Filter{used > 0 && ` (${used})`}
-        </Button>
+        </Button>}
         {view === "table" && shown.length > 0 && (
           <Button look="quiet" aria-pressed={selecting} onClick={() => (setSelecting(!selecting), setSelected(new Set()))} className="px-3 xl:hidden">
             {selecting ? "Done" : "Select"}
@@ -152,8 +186,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
           </Button>
         </span>
       </div>
-      <div className={cn("mb-5 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap", !filtersOpen && "hidden lg:hidden")}>
-          {!clientId && pick("client", "Client", "All clients", clientOptions(clients, posts))}
+      <div className={cn("mb-5 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap", (!filtersOpen || view === "sheet") && "hidden lg:hidden")}>
           {pick("person", "Person", "Everyone", [["none", "Unassigned"], ...people.map((person): [string, string] => [person.id, person.name])])}
           {pick("type", "Post type", "All types", POST_TYPES.map((type) => [type, text.postTypes[type].many]))}
           {pick("status", "Status", "All statuses", POST_STATUSES.map((status) => [status, text.status[status]]))}
@@ -177,7 +210,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
         <p className="mb-4 rounded-2xl bg-amber-wash px-4 py-2 font-medium">
           {elsewhere} more late {elsewhere === 1 ? "post is" : "posts are"} outside these dates.{" "}
           <button onClick={() => set({ view: "table" })} className="min-h-11 font-semibold underline underline-offset-4">
-            See {elsewhere === 1 ? "it" : "them"} in the table
+            See {elsewhere === 1 ? "it" : "them"} in the list
           </button>
         </p>
       )}
@@ -193,6 +226,17 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
             {lateOnly ? "Every post is on time or finished." : used ? "Clear a filter to see more." : "Post slots appear when a client is added or renewed."}
           </p>
         </div>
+      ) : view === "sheet" ? (
+        <SheetView
+          posts={posts.filter((post) => post.clientId === client && inRange(post))}
+          {...daysOf(clients.find((item) => item.id === client), from, to)}
+          clientId={client}
+          canAdd={clients.some((item) => item.id === client)}
+          now={now}
+          people={people}
+          actions={actions}
+          onOpen={open}
+        />
       ) : view === "table" ? (
         <TableView {...common} people={people} chosen={chosen} onChoose={setSelected} selecting={selecting} />
       ) : view === "calendar" ? (
@@ -207,7 +251,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
         <NewPost
           clients={clients}
           people={people}
-          clientId={clientId ?? (filter("client") || undefined)}
+          clientId={client || undefined}
           date={filter("day") || (now >= from && now < to ? now : from)}
           onClose={() => setAdding(false)}
         />
@@ -217,6 +261,12 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
     </>
   );
 }
+
+/** Only the days of the client's own months, like their tab in Excel. */
+const daysOf = (client: ClientOption | undefined, from: string, to: string) => ({
+  from: client?.from && client.from > from ? client.from : from,
+  to: client?.to && client.to < to ? client.to : to,
+});
 
 /** Paused clients cannot get new posts, but their existing ones can still be found. */
 function clientOptions(clients: ClientOption[], posts: PostRow[]): [string, string][] {

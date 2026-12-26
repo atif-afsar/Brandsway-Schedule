@@ -26,7 +26,7 @@ export default async function ContentPage({ searchParams }: PageProps<"/content"
         now={now}
         people={people}
         clients={clients}
-        defaultView="table"
+        defaultView="sheet"
         lead={<MonthLinks month={month} current={now.slice(0, 7)} />}
       />
     </>

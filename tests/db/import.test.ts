@@ -23,13 +23,13 @@ describe("calendar import", () => {
   const month = { start_date: addDays(now, -5), end_date: addDays(now, 25), status: "active" };
   const past = { start_date: addDays(now, -35), end_date: addDays(now, -5), status: "completed" };
   const load = async (rows: object[], { id = null as string | null, name = "Lantern Tea", ended = false, months = [month] as object[], who = t.demo.people.manager } = {}) =>
-    (await t.as<{ added: number; updated: number; skipped: number }>(who, "select * from app.import_calendar($1, $2, $3, 5, $4, $5, $6)", [id, name, ended, JSON.stringify({ post: 2 }), JSON.stringify(months), JSON.stringify(rows)]))[0];
+    (await t.as<{ added: number; updated: number; skipped: number; removed: number }>(who, "select * from app.import_calendar($1, $2, $3, 5, $4, $5, $6, $7, $8)", [id, name, ended, JSON.stringify({ post: 2 }), JSON.stringify(months), JSON.stringify(rows), addDays(now, -35), addDays(now, 24)]))[0];
   const idOf = async (name: string) => (await t.admin.query("select id from clients where name = $1", [name])).rows[0].id as string;
 
   test("a new client arrives with months, posts and designs, and alerts nobody", async () => {
     const alerts = await count("notifications");
     const link = "https://drive.google.com/file/d/demo";
-    expect(await load([row({ date: addDays(now, -20), status: "posted" }), row({ asset_url: link, status: "internal_review" }), row({ topic: null, date: addDays(now, 3) })], { months: [past, month] })).toEqual({ added: 3, updated: 0, skipped: 0 });
+    expect(await load([row({ date: addDays(now, -20), status: "posted" }), row({ asset_url: link, status: "internal_review" }), row({ topic: null, date: addDays(now, 3) })], { months: [past, month] })).toEqual({ added: 3, updated: 0, skipped: 0, removed: 0 });
     const id = await idOf("Lantern Tea");
     expect(await count("posts", `client_id = '${id}'`)).toBe(3);
     expect(await count("post_versions", `asset_url = '${link}'`)).toBe(1);
@@ -42,13 +42,49 @@ describe("calendar import", () => {
     const rows = [row(), row({ topic: null, date: addDays(now, 2) }), row({ topic: null, date: addDays(now, 2) })];
     await load(rows);
     const id = await idOf("Lantern Tea");
-    expect(await load(rows, { id })).toEqual({ added: 0, updated: 0, skipped: 0 });
+    expect(await load(rows, { id })).toEqual({ added: 0, updated: 0, skipped: 0, removed: 0 });
     // Work done in the app is never undone by the sheet.
     await t.admin.query("update posts set status = 'approved' where client_id = $1 and topic = 'From the sheet'", [id]);
-    expect(await load(rows, { id })).toEqual({ added: 0, updated: 0, skipped: 0 });
-    expect(await load([row({ status: "posted" }), row({ topic: "Now it has a topic", date: addDays(now, 2) }), rows[2], row({ topic: "New", type: "reel" }), row({ topic: "Too far", date: addDays(now, 80) })], { id })).toEqual({ added: 1, updated: 2, skipped: 1 });
+    expect(await load(rows, { id })).toEqual({ added: 0, updated: 0, skipped: 0, removed: 0 });
+    expect(await load([row({ status: "posted" }), row({ topic: "Now it has a topic", date: addDays(now, 2) }), rows[2], row({ topic: "New", type: "reel" }), row({ topic: "Too far", date: addDays(now, 80) })], { id })).toEqual({ added: 1, updated: 2, skipped: 1, removed: 0 });
     expect(await count("posts", `client_id = '${id}'`)).toBe(4);
     expect(await count("posts", `client_id = '${id}' and status = 'posted'`)).toBe(1);
+  });
+
+  test("an edited file changes the same posts, and keeps what was done in the app", async () => {
+    const day = (offset: number) => addDays(now, offset);
+    await load([row({ topic: "One", date: day(1) }), row({ topic: "Two", date: day(1), type: "reel" }), row({ topic: "Three", date: day(2) }), row({ topic: "Four", date: day(3) }), row({ topic: "Five", date: day(4) })]);
+    const id = await idOf("Lantern Tea");
+    const ids = async () => Object.fromEntries((await t.admin.query("select topic, id from posts where client_id = $1", [id])).rows.map((post) => [post.topic, post.id]));
+    const first = await ids();
+    // In the app: Three gets a caption, and Four gets other words.
+    await t.as(t.demo.people.manager, "select app.post_update($1, $2, null, false)", [first.Three, { caption: "Written here" }]);
+    await t.as(t.demo.people.manager, "select app.post_update($1, $2, null, false)", [first.Four, { topic: "Four, better" }]);
+    // In the sheet: One has new words, Two is now a carousel, Three and Five are gone.
+    const link = "https://drive.google.com/file/d/new";
+    const edited = [row({ topic: "Two", date: day(1), type: "carousel", made_by: "Noor" }), row({ topic: "One, new words", date: day(1), asset_url: link }), row({ topic: "Four", date: day(3) })];
+    expect(await load(edited, { id })).toEqual({ added: 0, updated: 2, skipped: 0, removed: 1 });
+    expect(await load(edited, { id })).toEqual({ added: 0, updated: 0, skipped: 0, removed: 0 });
+    const { rows } = await t.admin.query("select p.id, topic, type, made_by, line, v.asset_url from posts p left join post_versions v on v.id = current_version_id where client_id = $1 order by publish_date, line", [id]);
+    expect(rows).toEqual([
+      { id: first.Two, topic: "Two", type: "carousel", made_by: "Noor", line: 1, asset_url: null },
+      { id: first.One, topic: "One, new words", type: "post", made_by: "Saba", line: 2, asset_url: link },
+      { id: first.Three, topic: "Three", type: "post", made_by: "Saba", line: 3, asset_url: null },
+      { id: first.Four, topic: "Four, better", type: "post", made_by: "Saba", line: 3, asset_url: null },
+    ]);
+    // A tick taken away in the sheet is taken away here.
+    await load([row({ topic: "Four", date: day(3), status: "posted" })], { id });
+    await load([row({ topic: "Four", date: day(3) })], { id });
+    expect(await count("posts", `id = '${first.Four}' and status = 'idea'`)).toBe(1);
+  });
+
+  test("the app never makes up days for a client from a sheet", async () => {
+    await load([row(), row({ topic: null, date: addDays(now, 2) })], { months: [{ ...month, end_date: addDays(now, 3) }] });
+    const id = await idOf("Lantern Tea");
+    const app = async (sql: string, params: unknown[]) => t.as(null, sql, params);
+    await runDaily(app as never);
+    expect(await count("cycles", `client_id = '${id}' and status = 'draft'`)).toBe(1);
+    expect(await count("posts", `client_id = '${id}'`)).toBe(2);
   });
 
   test("a client added by hand fills their empty slots first", async () => {

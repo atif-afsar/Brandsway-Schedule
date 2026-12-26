@@ -21,6 +21,9 @@ export const longDay = (date: string) => `${shortDay(date)} ${date.slice(0, 4)}`
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** Thu 24 Dec */
 export const dayName = (date: string) => `${DAYS[weekday(date)]} ${shortDay(date)}`;
+export const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** Thursday */
+export const longDayName = (date: string) => LONG_DAYS[weekday(date)];
 const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "2026-12" to December 2026 */
 export const monthName = (month: string) => `${LONG_MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;

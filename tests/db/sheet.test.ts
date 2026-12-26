@@ -44,7 +44,7 @@ describe("content calendars", () => {
     const grids = await readFile(await workbook());
     const [tea, old, notes] = grids.map((grid) => readCalendar(grid, "demo.xlsx", now));
     expect(notes).toBeNull();
-    expect(tea).toMatchObject({ name: "Lantern Tea", ended: false, billingDay: 10, undated: [], package: { reel: 3, carousel: 2, other: 1, post: 1 } });
+    expect(tea).toMatchObject({ name: "Lantern Tea", ended: false, billingDay: 10, undated: [], wrongDays: [], from: "2026-12-10", to: "2026-12-17", package: { reel: 3, carousel: 2, other: 1, post: 1 } });
     expect(tea!.months).toEqual([{ start: "2026-12-10", end: "2027-01-10", status: "active" }]);
     expect(tea!.posts.map((post) => [post.date.slice(8), post.type, post.topic, post.madeBy, statusOf(post, tea!, now, "cancelled")])).toEqual([
       ["10", "reel", "Tea ceremony", "Dev Nair", "posted"],
@@ -62,13 +62,18 @@ describe("content calendars", () => {
 
     expect(old).toMatchObject({ name: "Old Brand", ended: true });
     expect(old!.months.map((month) => month.status)).toEqual(["completed", "completed"]);
-    expect(old!.posts.map((post) => statusOf(post, old!, now, "cancelled"))).toEqual(["cancelled", "posted", "posted"]);
+    expect(old!.posts.map((post) => statusOf(post, old!, now, "cancelled"))).toEqual(["cancelled", "cancelled", "posted"]);
   });
 
   test("days that run over a month stay in it, and later work goes to the next one", () => {
     const sheet = (days: string[]) => ({ name: "Brand", rows: [[cell("Date"), cell("Type")], ...days.map((day) => [cell(day), cell("Post")])] });
     expect(readCalendar(sheet(["2026-11-30", "2027-01-01"]), "", now)!.months).toEqual([{ start: "2026-11-30", end: "2027-01-02", status: "active" }]);
     expect(readCalendar(sheet(["2026-11-04", "2026-12-20", "2027-01-20"]), "", now)!.months.map((month) => `${month.start} ${month.status}`)).toEqual(["2026-11-04 completed", "2026-12-04 active", "2027-01-04 draft"]);
+  });
+
+  test("a day name that does not fit its date is pointed out", () => {
+    const rows = [["Day", "Date", "Type"], ["Thursday", "2026-11-06", "Post"], ["Saturday", "2026-11-07", "Post"]].map((row) => row.map(cell));
+    expect(readCalendar({ name: "Brand", rows }, "", now)!.wrongDays).toEqual(["Row 2 says Thursday, but 6 Nov 2026 is a Friday"]);
   });
 
   test("a CSV file takes the client's name from the file", async () => {

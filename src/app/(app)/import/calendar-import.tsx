@@ -57,20 +57,21 @@ export function CalendarImport({ grids, fileName, clients, people, now }: { grid
   if (result)
     return (
       <Finished
-        title={result.added + result.updated ? `${many(result.clients, "client")} ready` : "Everything was already here"}
+        title={result.added + result.updated + result.removed ? `${many(result.clients, "client")} ready` : "Everything already matches your Excel"}
         note={[
           result.added && `${many(result.added, "post")} added`,
           result.updated && `${many(result.updated, "post")} updated`,
+          result.removed && `${many(result.removed, "post")} removed, because ${result.removed === 1 ? "it is" : "they are"} not in your Excel`,
           result.skipped && `${many(result.skipped, "post")} left out, because the client has no month for that date`,
         ]
           .filter(Boolean)
           .join(". ")}
       >
         <Button asChild>
-          <Link href="/clients">See all clients</Link>
+          <Link href="/content">See the calendar</Link>
         </Button>
         <Button asChild look="plain">
-          <Link href="/content">See all posts</Link>
+          <Link href="/clients">See all clients</Link>
         </Button>
       </Finished>
     );
@@ -115,7 +116,7 @@ export function CalendarImport({ grids, fileName, clients, people, now }: { grid
                     <span className="block text-[15px] text-ink-faint sm:w-40 sm:text-right">
                       {many(calendar.posts.length, "post")}
                       {calendar.months.length > 1 && `, ${calendar.months.length} months`}
-                      {here && <span className="block font-medium text-blue">Already here: updates only</span>}
+                      {here && <span className="block font-medium text-blue">Already here: will match this file</span>}
                     </span>
                   </span>
                   <ChevronDown className={cn("size-5 shrink-0 text-ink-faint transition-transform", open === index && "rotate-180")} aria-hidden />
@@ -175,6 +176,11 @@ function Posts({ calendar, now, old }: { calendar: Calendar; now: string; old: O
           );
         })}
       </ul>
+      {calendar.wrongDays.length > 0 && (
+        <p className="py-3 text-[15px] font-medium text-amber">
+          Check your Excel. {calendar.wrongDays[0]}.{calendar.wrongDays.length > 1 && ` The same is true for ${many(calendar.wrongDays.length - 1, "more row")}.`} The date is used.
+        </p>
+      )}
       {calendar.undated.length > 0 && (
         <p className="py-3 text-[15px] text-ink-soft">
           Left out, because the date is missing: row {calendar.undated.join(", ")}.

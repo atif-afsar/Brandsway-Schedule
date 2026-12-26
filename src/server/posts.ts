@@ -22,15 +22,19 @@ type Row = {
   status: PostStatus;
   status_changed_at: Date;
   live_url: string | null;
+  asset_url: string | null;
   seen: string;
 };
 
 const SELECT = `
   select p.id, p.client_id, c.name as client_name, c.logo_url, p.type, p.topic, p.publish_date, p.internal_due_date,
-         p.assignee_id, coalesce(a.full_name, p.made_by) as assignee_name, p.status, p.status_changed_at, p.live_url, p.updated_at::text as seen
+         p.assignee_id, coalesce(a.full_name, p.made_by) as assignee_name, p.status, p.status_changed_at, p.live_url, v.asset_url, p.updated_at::text as seen
   from posts p
   join app.client_basics() c on c.id = p.client_id
-  left join profiles a on a.id = p.assignee_id`;
+  left join profiles a on a.id = p.assignee_id
+  left join post_versions v on v.id = p.current_version_id`;
+/** As in the sheet: by day, and on one day in the order of its rows. */
+const IN_DAY = "p.line nulls last, p.created_at, p.id";
 
 const toPost = (row: Row): PostRow => ({
   id: row.id,
@@ -46,6 +50,7 @@ const toPost = (row: Row): PostRow => ({
   status: row.status,
   since: row.status_changed_at.toISOString(),
   liveUrl: row.live_url,
+  assetUrl: row.asset_url,
   seen: row.seen,
 });
 
@@ -56,7 +61,7 @@ export async function listPosts(member: Member, range: { from: string; to: strin
       `${SELECT}
        where (p.publish_date >= $1 and p.publish_date < $2)
           or (p.publish_date < $3 and p.status not in ('posted', 'cancelled'))
-       order by p.publish_date, lower(c.name), p.id`,
+       order by p.publish_date, lower(c.name), ${IN_DAY}`,
       [range.from, range.to, range.today],
     ),
   );
@@ -65,7 +70,7 @@ export async function listPosts(member: Member, range: { from: string; to: strin
 
 export async function listCyclePosts(member: Member, cycleId: string): Promise<PostRow[]> {
   const rows = await asMember(member.id, (db) =>
-    db<Row>(`${SELECT} where p.cycle_id = $1 order by p.publish_date, p.id`, [cycleId]),
+    db<Row>(`${SELECT} where p.cycle_id = $1 order by p.publish_date, ${IN_DAY}`, [cycleId]),
   );
   return rows.map(toPost);
 }
@@ -74,7 +79,7 @@ export async function listCyclePosts(member: Member, cycleId: string): Promise<P
 export async function listTasks(member: Member): Promise<PostRow[]> {
   const rows = await asMember(member.id, (db) =>
     db<Row>(
-      `${SELECT} where p.assignee_id = $1 and p.status not in ('posted', 'cancelled', 'approved') order by p.publish_date, p.id`,
+      `${SELECT} where p.assignee_id = $1 and p.status not in ('posted', 'cancelled', 'approved') order by p.publish_date, ${IN_DAY}`,
       [member.id],
     ),
   );
@@ -95,7 +100,10 @@ export const listChoices = (member: Member) =>
          select 1 from user_roles r where r.profile_id = p.id and r.role in ('owner', 'manager', 'creator'))
        order by lower(full_name)`,
     ),
-    clients: await db<ClientOption>("select id, name from app.client_basics() where status = 'active' order by lower(name)"),
+    clients: await db<ClientOption>(
+      `select c.id, c.name, min(y.start_date)::text as "from", max(y.end_date)::text as "to"
+       from app.client_basics() c left join cycles y on y.client_id = c.id where c.status = 'active' group by c.id, c.name order by lower(c.name)`,
+    ),
   }));
 
 export async function getPost(member: Member, id: string): Promise<PostDetail | null> {
@@ -171,6 +179,7 @@ const COLUMNS: Record<keyof PostChange, string> = {
   date: "publish_date",
   dueDate: "internal_due_date",
   assigneeId: "assignee_id",
+  madeBy: "made_by",
   liveUrl: "live_url",
 };
 /** Database field names, for only the fields that were sent. */

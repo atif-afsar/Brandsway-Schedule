@@ -15,6 +15,8 @@ export type PostActions = {
   change: (post: PostRow, change: PostChange, shown?: Partial<PostRow>) => void;
   /** Moves a post to a status. Asks for a comment or link first when the status needs one. */
   move: (post: PostRow, to: PostStatus) => void;
+  /** The tick in the sheet. Saves at once, without asking for anything. */
+  tick: (post: PostRow, posted: boolean) => void;
 };
 
 export function usePosts(server: PostRow[]): { posts: PostRow[]; actions: PostActions; dialog: ReactNode } {
@@ -70,6 +72,7 @@ export function usePosts(server: PostRow[]): { posts: PostRow[]; actions: PostAc
     actions: {
       change: (post, change, shown = {}) =>
         void send(post, shown, (newest) => api("PATCH", `/api/posts/${post.id}`, { change, seen: newest.seen })),
+      tick: (post, posted) => void setStatus(post, posted ? "posted" : post.assetUrl ? "internal_review" : "idea"),
       move: (post, to) => {
         // Any other status moved to "Sent to client" is a correction, so nothing is sent.
         if (to === "sent_to_client" && post.status === "internal_review") setAsking({ post, to });

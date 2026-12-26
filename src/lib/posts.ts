@@ -21,6 +21,8 @@ export type PostRow = {
   /** When the status last changed. */
   since: string;
   liveUrl: string | null;
+  /** The finished design, usually in Google Drive. */
+  assetUrl: string | null;
   /** Sent back when saving, to notice changes made by someone else. */
   seen: string;
 };
@@ -39,7 +41,8 @@ export type PostDetail = PostRow & {
 };
 export type VersionView = { id: string; number: number; preview: string | null; assetUrl: string | null; caption: string | null; who: string; at: string };
 export type Person = { id: string; name: string };
-export type ClientOption = { id: string; name: string };
+/** `from` is the first day of the client's first month, and `to` the day after their last one. */
+export type ClientOption = { id: string; name: string; from: string | null; to: string | null };
 
 export const isDone = (status: PostStatus) => status === "posted" || status === "cancelled";
 
@@ -140,6 +143,8 @@ const fields = {
   date,
   dueDate: date.nullable(),
   assigneeId: id.nullable(),
+  /** A name that is not in the team, as typed under "Created by". */
+  madeBy: words(120),
   liveUrl: webAddress,
 };
 export const editPostSchema = z.object({

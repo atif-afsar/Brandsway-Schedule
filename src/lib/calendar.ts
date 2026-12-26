@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { date, packageSchema } from "./clients";
 import { cycleEnd, POST_TYPES, type Package, type PostType } from "./cycles";
-import { addDays, daysBetween } from "./dates";
+import { addDays, daysBetween, longDay, LONG_DAYS as DAY_NAMES, weekday } from "./dates";
 import { CONTENT_FIELDS, guessOrder, isTicked, matchColumns, plain, readDate, readLink, sameName, tidy, type Cell, type Grid } from "./sheet";
 
 /**
@@ -33,6 +33,11 @@ export type Calendar = {
   billingDay: number;
   /** Rows with work but no readable date. */
   undated: number[];
+  /** The first and last day in the sheet. */
+  from: string;
+  to: string;
+  /** Rows whose day name does not belong to their date, usually a wrong year or month. */
+  wrongDays: string[];
 };
 
 // Words -------------------------------------------------------------------------
@@ -108,6 +113,7 @@ export function readCalendar(grid: Grid, fileName: string, today: string): Calen
   const markers: string[] = [];
   const posts: CalendarPost[] = [];
   const undated: number[] = [];
+  const wrongDays: string[] = [];
   let marked = false;
 
   body.forEach((cells, index) => {
@@ -121,6 +127,8 @@ export function readCalendar(grid: Grid, fileName: string, today: string): Calen
       days.push(day);
       if (marked) markers.push(day);
       marked = false;
+      const named = cells.slice(0, columns.date).map((item) => DAY_NAMES.findIndex((name) => name.toLowerCase() === tidy(item.text).toLowerCase())).find((at) => at >= 0);
+      if (named !== undefined && named !== weekday(day)) wrongDays.push(`Row ${header + index + 2} says ${DAY_NAMES[named]}, but ${longDay(day)} is a ${DAY_NAMES[weekday(day)]}`);
     }
     const link = readLink(cell("link"));
     const name = isNoise(words) ? "" : words.replace(/^gap\s+/i, "");
@@ -169,6 +177,9 @@ export function readCalendar(grid: Grid, fileName: string, today: string): Calen
     package: pack,
     billingDay: Number(newest.end.slice(8)),
     undated,
+    from: days.reduce((a, b) => (a < b ? a : b)),
+    to: days.reduce((a, b) => (a > b ? a : b)),
+    wrongDays,
   };
 }
 
@@ -186,8 +197,8 @@ export type OldUnticked = "cancelled" | "posted";
 export function statusOf(post: CalendarPost, calendar: Calendar, today: string, old: OldUnticked) {
   if (post.posted) return "posted" as const;
   const month = calendar.months.find((item) => post.date >= item.start && post.date < item.end);
-  // In a finished month, a design in the link column means the work was done and only the tick was forgotten.
-  if (month ? month.status === "completed" : post.date < today) return post.assetUrl || post.liveUrl ? ("posted" as const) : old;
+  // Only a tick means posted. What an old post without one was, the person importing decides.
+  if (month ? month.status === "completed" : post.date < today) return old;
   return post.assetUrl || post.liveUrl ? ("internal_review" as const) : ("idea" as const);
 }
 
@@ -204,6 +215,8 @@ export const calendarImportSchema = z.object({
         ended: z.boolean(),
         billingDay: z.number().int().min(1).max(31),
         package: packageSchema,
+        from: date,
+        to: date,
         months: z.array(z.object({ start: date, end: date, status: z.enum(["completed", "active", "draft"]) }).refine((month) => month.end > month.start && daysBetween(month.start, month.end) <= 92)).min(1).max(60),
         rows: z
           .array(
@@ -227,7 +240,7 @@ export const calendarImportSchema = z.object({
     .max(200),
 });
 export type CalendarImport = z.input<typeof calendarImportSchema>;
-export type CalendarResult = { added: number; updated: number; skipped: number };
+export type CalendarResult = { added: number; updated: number; skipped: number; removed: number };
 
 export const calendarRequest = (calendars: { calendar: Calendar; id: string | null }[], people: { id: string; name: string }[], old: OldUnticked, today: string): CalendarImport => ({
   clients: calendars.map(({ calendar, id }) => ({
@@ -236,6 +249,8 @@ export const calendarRequest = (calendars: { calendar: Calendar; id: string | nu
     ended: calendar.ended,
     billingDay: calendar.billingDay,
     package: calendar.package,
+    from: calendar.from,
+    to: calendar.to,
     months: calendar.months,
     rows: calendar.posts.map((post) => ({
       type: post.type,
@@ -261,4 +276,6 @@ export const calendarArgs = (client: z.output<typeof calendarImportSchema>["clie
   JSON.stringify(
     client.rows.map(({ madeBy, assigneeId, liveUrl, assetUrl, ...row }) => ({ ...row, made_by: madeBy, assignee_id: assigneeId, live_url: liveUrl, asset_url: assetUrl })),
   ),
+  client.from,
+  client.to,
 ];

@@ -63,7 +63,7 @@ export function ContentTab({ client, cycle, work, now }: Props) {
         </ul>
       </section>
       {work ? (
-        <Workspace key={cycle.id} {...work} from={cycle.start} to={cycle.end} now={now} clientId={client.id} defaultView="calendar" />
+        <Workspace key={cycle.id} {...work} from={cycle.start} to={cycle.end} now={now} clientId={client.id} defaultView="sheet" />
       ) : (
         <p className="rounded-3xl border bg-surface p-6 text-ink-soft">
           Your role can see how many posts there are, but not the posts themselves.
