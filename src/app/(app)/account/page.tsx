@@ -14,7 +14,7 @@ export default async function AccountPage() {
     <>
       <PageHeader title="Your account" />
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <section className="rounded-3xl border bg-surface p-6 sm:p-8">
+        <section className="card p-6 sm:p-8">
           <div className="flex items-center gap-4">
             <Avatar name={member.fullName} className="size-14 text-lg" />
             <div className="min-w-0 leading-snug">
@@ -33,7 +33,7 @@ export default async function AccountPage() {
           </ul>
           <p className="mt-5 text-[15px] text-ink-faint">To change your name or email, ask the owner.</p>
         </section>
-        <section className="rounded-3xl border bg-surface p-6 sm:p-8">
+        <section className="card p-6 sm:p-8">
           <h2 className="text-xl font-bold">Change password</h2>
           <p className="mt-0.5 mb-6 text-ink-soft">This signs you out on your other devices.</p>
           <PasswordForm email={member.email} />

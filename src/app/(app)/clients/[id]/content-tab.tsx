@@ -18,7 +18,7 @@ type Props = {
 };
 
 export function ContentTab({ client, cycle, work, now }: Props) {
-  if (!cycle) return <p className="rounded-3xl border bg-surface p-8 text-ink-soft">This client has no months yet.</p>;
+  if (!cycle) return <p className="card p-8 text-ink-soft">This client has no months yet.</p>;
   const total = (type: (typeof POST_TYPES)[number], status?: string) =>
     cycle.counts
       .filter((count) => count.type === type && count.status !== "cancelled" && (!status || count.status === status))
@@ -27,7 +27,7 @@ export function ContentTab({ client, cycle, work, now }: Props) {
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-3xl border bg-surface p-5 sm:px-6">
+      <section className="flex flex-wrap items-center gap-x-10 gap-y-5 card p-5 sm:px-6">
         <div className="max-sm:w-full">
           <p className="text-[15px] text-ink-faint">{cycle.status === "draft" && cycle.start <= now ? "Not renewed yet" : CYCLE_STATUS[cycle.status]}</p>
           {client.cycles.length > 1 ? (
@@ -52,7 +52,7 @@ export function ContentTab({ client, cycle, work, now }: Props) {
                   </span>
                 </span>
                 <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line">
-                  <span className="block h-full rounded-full bg-green" style={{ width: `${all ? (posted / all) * 100 : 0}%` }} />
+                  <span className="meter bg-green" style={{ width: `${all ? (posted / all) * 100 : 0}%` }} />
                 </span>
                 {all !== (cycle.package[type] ?? 0) && (
                   <p className="mt-1 text-sm text-ink-faint">Package: {typeCount(type, cycle.package[type] ?? 0)}</p>
@@ -65,7 +65,7 @@ export function ContentTab({ client, cycle, work, now }: Props) {
       {work ? (
         <Workspace key={cycle.id} {...work} from={cycle.start} to={cycle.end} now={now} clientId={client.id} defaultView="sheet" />
       ) : (
-        <p className="rounded-3xl border bg-surface p-6 text-ink-soft">
+        <p className="card p-6 text-ink-soft">
           Your role can see how many posts there are, but not the posts themselves.
         </p>
       )}

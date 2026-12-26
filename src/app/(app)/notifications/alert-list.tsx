@@ -50,13 +50,13 @@ export function AlertList({ alerts, now }: { alerts: Alert[]; now: string }) {
         }
       />
       {!alerts.length ? (
-        <div className="rounded-3xl border bg-surface px-6 py-16 text-center">
+        <div className="card px-6 py-16 text-center">
           <Bell className="mx-auto size-9 text-ink-faint" aria-hidden />
           <h2 className="mt-3 text-xl font-bold">Nothing yet</h2>
           <p className="mt-1 text-ink-soft">New work, client answers and deadlines will show here.</p>
         </div>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-3xl border bg-surface">
+        <ul className="card stagger divide-y divide-line overflow-hidden">
           {alerts.map((alert) => {
             const [Icon, colour] = LOOK[alert.type];
             return (
@@ -65,7 +65,7 @@ export function AlertList({ alerts, now }: { alerts: Alert[]; now: string }) {
                   href={alert.href}
                   // Opening it counts as read. If this fails it simply stays new.
                   onClick={() => void (alert.read || read(alert.ids).catch(() => {}))}
-                  className={cn("flex min-h-16 items-start gap-3.5 px-4 py-3.5 hover:bg-sunken focus-visible:-outline-offset-2 sm:px-5", alert.read && "text-ink-soft")}
+                  className={cn("flex min-h-16 items-start gap-3.5 px-4 py-3.5 transition-colors hover:bg-sunken focus-visible:-outline-offset-2 sm:px-5", alert.read && "text-ink-soft")}
                 >
                   <Icon className={cn("mt-0.5 size-5.5 shrink-0", alert.read ? "text-ink-faint" : colour)} aria-hidden />
                   <span className="min-w-0 flex-1 leading-snug">

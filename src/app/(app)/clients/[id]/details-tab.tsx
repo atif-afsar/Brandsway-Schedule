@@ -12,7 +12,7 @@ import { PackageDialog, PriceDialog, ProfileDialog } from "./edit-dialogs";
 
 function Card({ title, onEdit, action = "Edit", children }: { title: string; onEdit?: () => void; action?: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border bg-surface p-6">
+    <section className="card p-6">
       <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{title}</h2>
         {onEdit && (

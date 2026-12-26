@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClientLogo } from "@/components/clients/client-logo";
+import { Sliding } from "@/components/ui/sliding";
 import { endsIn, today } from "@/lib/dates";
 import { canSeeMoney, managesPosts } from "@/lib/roles";
 import { text } from "@/lib/text";
@@ -68,27 +69,31 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/c
         </header>
         <Renewal client={client} owner={member.roles.includes("owner")} now={now} />
       </div>
-      <nav aria-label="Client pages" className="mb-6 flex gap-1 border-b">
+      <nav aria-label="Client pages" className="mb-6 border-b">
+        <Sliding pill="shadow-[inset_0_-3px_var(--color-brand)]" className="-mb-px flex gap-1">
         {tabs.map((key) => (
           <Link
             key={key}
             href={`/clients/${id}${key === "content" ? "" : `?tab=${key}`}`}
             aria-current={tab === key ? "page" : undefined}
             className={cn(
-              "-mb-px flex min-h-11 items-center justify-center border-b-2 px-3.5 font-semibold transition-colors max-sm:flex-1 max-sm:px-1",
-              tab === key ? "border-brand text-ink" : "border-transparent text-ink-faint hover:text-ink",
+              "flex min-h-12 items-center justify-center px-4 font-semibold transition-colors max-sm:flex-1 max-sm:px-1",
+              tab === key ? "text-ink" : "text-ink-faint hover:text-ink",
             )}
           >
             {TABS[key]}
           </Link>
         ))}
+        </Sliding>
       </nav>
+      <div key={tab} className="animate-page">
       {tab === "content" && <ContentTab client={client} cycle={cycle} work={work} now={now} />}
       {tab === "payments" && (
         <PaymentsTab charges={await listCharges(member, id)} payments={await listPayments(member, id)} owner={member.roles.includes("owner")} now={now} />
       )}
       {tab === "details" && <DetailsTab client={client} />}
       {tab === "activity" && <ActivityTab entries={await listClientActivity(member, id)} />}
+      </div>
     </>
   );
 }

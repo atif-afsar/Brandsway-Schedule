@@ -79,7 +79,7 @@ export function PaymentImport({ grid, header, columns, known, now }: Props) {
         year={year}
         onYear={setYear}
       />
-      <div className="rounded-3xl border bg-surface p-4 sm:p-5">
+      <div className="card p-4 sm:p-5">
         <SelectField label="How were these payments made?" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)} className="max-w-xs">
           {PAYMENT_METHODS.map((key) => (
             <option key={key} value={key}>
@@ -90,7 +90,7 @@ export function PaymentImport({ grid, header, columns, known, now }: Props) {
         <p className="mt-1.5 text-sm text-ink-faint">Used for all of them. The owner can correct single payments later.</p>
       </div>
       {ignored.length > 0 && <Notice>Headings skipped: {ignored.join(", ")}.</Notice>}
-      {!plan.length && <p className="rounded-3xl border bg-surface p-8 text-center text-ink-soft">No clients were found under these headings.</p>}
+      {!plan.length && <p className="card p-8 text-center text-ink-soft">No clients were found under these headings.</p>}
       {plan.map((client) => (
         <ClientCard key={client.key} client={client} known={known} now={now} onClient={(change) => editClient(client.key, change)} onRow={editRow} />
       ))}
@@ -112,7 +112,7 @@ function ClientCard({ client, known, now, onClient, onRow }: {
   // A month that already has a price keeps it, so the price is asked for only when it would be used.
   const asksPrice = kept.some((row) => row.known?.price == null);
   return (
-    <section aria-label={client.key || "Rows without a client"} className="rounded-3xl border bg-surface">
+    <section aria-label={client.key || "Rows without a client"} className="card">
       <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
         <div className="sm:col-span-2">
           <h2 className="text-xl font-bold break-words">{client.key || "No client name"}</h2>

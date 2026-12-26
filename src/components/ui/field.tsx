@@ -5,7 +5,7 @@ import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export const inputStyle =
-  "h-12 w-full rounded-xl border border-line-strong/60 bg-surface px-3.5 text-base text-ink transition-colors placeholder:text-ink-faint hover:border-line-strong focus:border-ink focus:outline-2 focus:outline-offset-0 focus:outline-ink/20 aria-invalid:border-brand";
+  "h-12 w-full rounded-xl border border-line-strong/60 bg-surface px-3.5 text-base text-ink transition-colors placeholder:text-ink-faint hover:border-line-strong focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand/15 aria-invalid:border-brand";
 
 type Props = ComponentProps<"input"> & { label: string; hint?: string; error?: string; optional?: boolean };
 

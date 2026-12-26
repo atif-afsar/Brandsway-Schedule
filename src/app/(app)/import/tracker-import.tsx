@@ -67,7 +67,7 @@ export function TrackerImport({ grids, tab, known, now }: { grids: Grid[]; tab: 
     <>
       <h2 className="text-xl font-bold">{many(rows.length, "client")} found in this payment sheet</h2>
       <p className="mb-4 text-ink-soft">Check the names and amounts, then press the button. Untick a client to leave them out.</p>
-      <dl className="mb-4 grid grid-cols-3 rounded-3xl border bg-surface py-4 text-center">
+      <dl className="mb-4 grid grid-cols-3 card py-4 text-center">
         {(
           [
             ["Monthly fees", sum(good, (plan) => plan.price ?? 0)],
@@ -81,7 +81,7 @@ export function TrackerImport({ grids, tab, known, now }: { grids: Grid[]; tab: 
           </div>
         ))}
       </dl>
-      <ul className="divide-y divide-line overflow-hidden rounded-3xl border bg-surface">
+      <ul className="divide-y divide-line overflow-hidden card">
         {rows.map((source) => {
           const plan = plans.find((item) => item.source.row === source.row);
           return (
@@ -99,7 +99,7 @@ export function TrackerImport({ grids, tab, known, now }: { grids: Grid[]; tab: 
       </ul>
       <p className="mt-3 text-[15px] text-ink-soft">The sheet has no payment dates, so the due date is used. You can correct any payment later.</p>
       {newer > 0 && (
-        <section className="mt-5 rounded-3xl border bg-surface p-4 sm:p-5">
+        <section className="mt-5 card p-4 sm:p-5">
           <h3 className="font-bold">
             {many(newer, "newer month")} {newer === 1 ? "is" : "are"} not in this sheet. What about {newer === 1 ? "it" : "them"}?
           </h3>
@@ -138,7 +138,7 @@ function Row({ name, plan, known, picked, onInclude, onPick }: { name: string; p
   return (
     <li className={cn("flex items-start gap-1 py-3 pr-4 pl-2 sm:pl-3", !plan && "bg-ground")}>
       <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
-        <input type="checkbox" checked={Boolean(plan)} aria-label={`Include ${name}`} onChange={onInclude} className="size-5 accent-ink" />
+        <input type="checkbox" checked={Boolean(plan)} aria-label={`Include ${name}`} onChange={onInclude} className="size-5" />
       </label>
       <div className="grid min-w-0 flex-1 items-start gap-x-4 gap-y-2.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)]">
         <div className="min-w-0 pt-2">

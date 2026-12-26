@@ -4,7 +4,9 @@ import { CalendarDays, Columns3, ListFilter, ListPlus, Plus, Rows3, Table2, X } 
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { clientColour } from "@/components/clients/client-logo";
 import { inputStyle } from "@/components/ui/field";
+import { Sliding } from "@/components/ui/sliding";
 import { POST_TYPES } from "@/lib/cycles";
 import { flagOf, isDone, type ClientOption, type Person, type PostRow } from "@/lib/posts";
 import { POST_STATUSES } from "@/lib/status";
@@ -133,9 +135,13 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
                 key={id}
                 aria-pressed={client === id}
                 onClick={() => openTab(id)}
-                className="min-h-11 max-w-64 truncate rounded-xl border bg-surface px-3.5 text-[15px] font-semibold text-ink-soft hover:border-line-strong aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+                className={cn(
+                  "flex min-h-11 max-w-64 items-center gap-2 rounded-xl border bg-surface px-3.5 text-[15px] font-semibold text-ink-soft shadow-card transition duration-200 ease-out hover:-translate-y-px hover:border-line-strong hover:text-ink active:scale-[0.97]",
+                  client === id && cn("border-transparent text-white hover:border-transparent hover:text-white", id ? clientColour(name) : "bg-wine"),
+                )}
               >
-                {name}
+                {id && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", client === id ? "bg-white" : clientColour(name))} />}
+                <span className="truncate">{name}</span>
               </button>
             ))}
           </div>
@@ -143,7 +149,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
       )}
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {lead}
-        <div role="group" aria-label="View" className="flex rounded-xl border bg-surface max-sm:w-full">
+        <Sliding role="group" aria-label="View" pill="rounded-[10px] bg-wine" className="flex rounded-xl border bg-surface shadow-card max-sm:w-full">
           {(Object.keys(VIEWS) as View[]).map((key) => {
             const [label, Icon] = VIEWS[key];
             return (
@@ -151,18 +157,18 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
                 key={key}
                 aria-pressed={view === key}
                 onClick={() => set({ view: key })}
-                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-3.5 text-[15px] font-semibold text-ink-soft transition-colors duration-200 hover:text-ink aria-pressed:bg-wine aria-pressed:text-white group-data-slides/slide:aria-pressed:bg-transparent"
               >
                 <Icon className="size-4.5 max-2xl:hidden" aria-hidden /> {label}
               </button>
             );
           })}
-        </div>
+        </Sliding>
         {(late.length > 0 || lateOnly) && (
           <button
             aria-pressed={lateOnly}
             onClick={() => set(lateOnly ? { late: "" } : { late: "1", ...(view === "sheet" && { view: "table", client }) })}
-            className="min-h-11 rounded-xl border bg-surface px-3.5 text-[15px] font-semibold text-brand-deep aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+            className="min-h-11 rounded-xl border bg-surface px-3.5 text-[15px] font-semibold text-brand-deep shadow-card transition duration-200 hover:border-brand active:scale-[0.97] aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
           >
             Late ({late.length})
           </button>
@@ -175,14 +181,14 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
             {selecting ? "Done" : "Select"}
           </Button>
         )}
-        <span className="flex gap-2 max-sm:w-full lg:ml-auto">
+        <span className="flex gap-2 max-sm:flex-1 lg:ml-auto">
           {empty.length > 0 && (
-            <Button look="plain" onClick={() => setPlanning(true)} className="max-sm:flex-1">
-              <ListPlus aria-hidden /> Add topics ({empty.length})
+            <Button look="plain" onClick={() => setPlanning(true)} className="max-sm:flex-1 max-sm:px-2.5">
+              <ListPlus aria-hidden className="max-sm:hidden" /> Add topics ({empty.length})
             </Button>
           )}
-          <Button onClick={() => setAdding(true)} disabled={!clients.length} className="max-sm:flex-1">
-            <Plus aria-hidden /> New post
+          <Button onClick={() => setAdding(true)} disabled={!clients.length} className="max-sm:flex-1 max-sm:px-2.5">
+            <Plus aria-hidden className="max-sm:hidden" /> New post
           </Button>
         </span>
       </div>
@@ -219,8 +225,10 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
           {showFinished ? "Hide" : "Show"} {finished.length} finished {finished.length === 1 ? "post" : "posts"} from earlier
         </Button>
       )}
+      {/* A new view, client or month glides in as a whole. Saving a change never replays it. */}
+      <div key={`${view} ${client} ${from}`} className="animate-page">
       {view === "table" && shown.length === 0 ? (
-        <div className="rounded-3xl border bg-surface px-6 py-14 text-center">
+        <div className="card px-6 py-14 text-center">
           <h2 className="text-xl font-bold">{lateOnly ? "Nothing is late" : used ? "No posts match these filters" : "No posts in this month"}</h2>
           <p className="mt-1 text-ink-soft">
             {lateOnly ? "Every post is on time or finished." : used ? "Clear a filter to see more." : "Post slots appear when a client is added or renewed."}
@@ -244,6 +252,7 @@ export function Workspace({ posts: server, from, to, now, people, clients: activ
       ) : (
         <BoardView {...common} />
       )}
+      </div>
 
       {view === "table" && chosen.size > 0 && <BulkBar chosen={shown.filter((post) => chosen.has(post.id))} people={people} now={now} onClear={() => setSelected(new Set())} />}
       {planning && <PlanMonth slots={empty} people={people} showClient={!clientId} onClose={() => setPlanning(false)} />}

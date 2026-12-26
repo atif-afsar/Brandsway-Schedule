@@ -8,7 +8,7 @@ import type { DayOrder } from "@/lib/sheet";
 export function Question({ title, note, open, children }: { title: string; note?: ReactNode; open: boolean; children?: ReactNode }) {
   const Icon = open ? CircleAlert : CircleCheck;
   return (
-    <section className="flex gap-3.5 rounded-3xl border bg-surface p-4 sm:p-5">
+    <section className="flex gap-3.5 card p-4 sm:p-5">
       <Icon className={`mt-0.5 size-5.5 shrink-0 ${open ? "text-amber" : "text-green"}`} aria-hidden />
       <div className="min-w-0 flex-1">
         <h3 className="text-lg leading-snug font-bold">
@@ -81,7 +81,7 @@ export function DateQuestions({ sample, order, settled, onOrder, years, year, on
 /** Always in view, so it is clear what is left and what will happen. */
 export function ConfirmBar({ left, label, busy, problem, disabled, onConfirm }: { left: number; label: string; busy: boolean; problem?: string; disabled: boolean; onConfirm: () => void }) {
   return (
-    <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 mt-6 rounded-2xl border bg-surface p-3 shadow-pop lg:bottom-4">
+    <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 mt-6 card p-3 shadow-pop lg:bottom-4">
       <FormError>{problem}</FormError>
       <div className={`flex flex-wrap items-center justify-between gap-3 ${problem ? "mt-3" : ""}`}>
         <p role="status" className="pl-1.5 font-medium text-ink-soft max-sm:w-full">
@@ -97,7 +97,7 @@ export function ConfirmBar({ left, label, busy, problem, disabled, onConfirm }: 
 
 export function Finished({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <section role="status" className="rounded-3xl border bg-surface px-6 py-12 text-center">
+    <section role="status" className="card px-6 py-12 text-center">
       <CircleCheck className="mx-auto size-10 text-green" aria-hidden />
       <h2 className="mt-3 text-2xl font-bold">{title}</h2>
       {note && <p className="mt-1 text-ink-soft">{note}</p>}

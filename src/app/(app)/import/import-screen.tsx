@@ -108,7 +108,7 @@ function Picker({ onFile, reading, problem, content, money }: { onFile: (file?: 
       onDragOver={(event) => drag(event, true)}
       onDragLeave={(event) => drag(event, false)}
       onDrop={(event) => (drag(event, false), onFile(event.dataTransfer.files[0]))}
-      className={cn("rounded-3xl border bg-surface px-5 py-12 text-center sm:py-16", over && "border-ink bg-sunken")}
+      className={cn("card px-5 py-12 text-center sm:py-16", over && "border-ink bg-sunken")}
     >
       <FileSpreadsheet className="mx-auto size-10 text-ink-faint" aria-hidden />
       <h2 className="mt-3 text-xl font-bold">Choose your Excel file</h2>
@@ -140,7 +140,7 @@ function Matched<K extends string>({ grid, fields, children }: { grid: Grid; fie
   const names = headings(grid, found.header);
   return (
     <>
-      <section className="mb-5 rounded-3xl border bg-surface p-4 sm:p-5">
+      <section className="mb-5 card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold">{missing.length ? "Match the columns" : "Columns matched"}</h2>
           {!missing.length && (

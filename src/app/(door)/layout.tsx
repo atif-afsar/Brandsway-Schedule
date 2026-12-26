@@ -9,9 +9,10 @@ function MonthPicture() {
       {[...MONTH].map((day, index) => (
         <span
           key={index}
+          style={{ animationDelay: `${index * 30}ms`, animationFillMode: "backwards" }}
           className={
-            "grid aspect-square place-items-center rounded-xl " +
-            { p: "bg-white text-brand-deep", a: "bg-white/35 text-white", w: "border-2 border-white/60 text-white", "-": "bg-white/8" }[day]
+            "grid aspect-square animate-pop place-items-center rounded-xl " +
+            { p: "bg-brand text-white", a: "bg-white/35 text-white", w: "border-2 border-white/60 text-white", "-": "bg-white/8" }[day]
           }
         >
           {day !== "-" && (
@@ -28,7 +29,7 @@ function MonthPicture() {
 export default function DoorLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <aside className="hidden flex-col justify-between bg-brand-deep p-12 text-white lg:flex xl:p-16">
+      <aside className="hidden flex-col justify-between bg-wine p-12 text-white lg:flex xl:p-16">
         <Brand light />
         <MonthPicture />
         <p className="max-w-md text-4xl leading-[1.15] font-bold tracking-tight text-balance">
@@ -37,7 +38,7 @@ export default function DoorLayout({ children }: LayoutProps<"/">) {
       </aside>
       <main className="flex flex-col bg-surface px-5 py-6 sm:px-10">
         <Brand className="lg:hidden" />
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</div>
+        <div className="mx-auto flex w-full max-w-sm flex-1 animate-page flex-col justify-center py-10">{children}</div>
       </main>
     </div>
   );

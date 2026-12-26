@@ -10,5 +10,6 @@ export const metadata: Metadata = { title: text.pages.dashboard };
 export default async function DashboardPage() {
   const member = await requirePage("dashboard");
   const now = today();
-  return <Dashboard clients={await getOverview(member, now)} now={now} at={new Date().toISOString()} />;
+  const { clients, money } = await getOverview(member, now);
+  return <Dashboard clients={clients} money={money} name={member.fullName.split(" ")[0]} now={now} at={new Date().toISOString()} />;
 }

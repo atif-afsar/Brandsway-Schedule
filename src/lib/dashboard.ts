@@ -49,6 +49,13 @@ export function moneyOf(charges: Charge[], today: string): Pick<Overview, "due" 
   return { due: sum(), overdue: sum("overdue"), pay, unpriced: states.filter((s) => s.status === "unset").length };
 }
 
+/** What the months running today cost, and how much of that has come in. */
+export type MoneyNow = { asked: number; received: number };
+export const moneyNow = (charges: Charge[], today: string): MoneyNow =>
+  charges
+    .filter((charge) => charge.price !== null && charge.start <= today && charge.end > today)
+    .reduce((sum, { price, discount, received }) => ({ asked: sum.asked + price! - discount, received: sum.received + Math.min(received, price! - discount) }), { asked: 0, received: 0 });
+
 export const renewalState = (status: ClientStatus, cycle: Overview["cycle"], today: string) => (cycle ? renewalOf(status, [cycle], today)!.state : null);
 
 /** The to-do list: one line for each kind of work, never one for each client. Most important first. */

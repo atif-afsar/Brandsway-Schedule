@@ -82,7 +82,7 @@ export function CalendarImport({ grids, fileName, clients, people, now }: { grid
         {many(calendars.length, "client")} found in this file
       </h2>
       <p className="mb-4 text-ink-soft">Check the names, then press the button. Untick a client to leave them out.</p>
-      <ul className="divide-y divide-line overflow-hidden rounded-3xl border bg-surface">
+      <ul className="divide-y divide-line overflow-hidden card">
         {calendars.map((calendar, index) => {
           const current = calendar.months.find((month) => month.status === "active");
           const inMonth = calendar.posts.filter((post) => current && post.date >= current.start && post.date < current.end);
@@ -96,7 +96,7 @@ export function CalendarImport({ grids, fileName, clients, people, now }: { grid
                     checked={!left.has(index)}
                     aria-label={`Include ${calendar.name}`}
                     onChange={() => setLeft((all) => (all.has(index) ? new Set([...all].filter((item) => item !== index)) : new Set([...all, index])))}
-                    className="size-5 accent-ink"
+                    className="size-5"
                   />
                 </label>
                 <button aria-expanded={open === index} onClick={() => setOpen(open === index ? undefined : index)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg py-3 text-left">
@@ -129,7 +129,7 @@ export function CalendarImport({ grids, fileName, clients, people, now }: { grid
       </ul>
 
       {unticked > 0 && (
-        <section className="mt-5 rounded-3xl border bg-surface p-4 sm:p-5">
+        <section className="mt-5 card p-4 sm:p-5">
           <h3 className="font-bold">{many(unticked, "post")} from finished months {unticked === 1 ? "was" : "were"} never ticked</h3>
           <div className="mt-3">
             <Choices

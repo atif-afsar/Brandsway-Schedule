@@ -26,7 +26,7 @@ type Props = {
 };
 
 const PAGE = 60;
-const box = "size-5 cursor-pointer accent-ink";
+const box = "size-5 cursor-pointer";
 
 /** Saves when you leave the box or press Enter. Escape puts the old text back. */
 function TopicInput({ post, actions }: { post: PostRow; actions: PostActions }) {
@@ -62,7 +62,7 @@ export function TableView({ posts, people, now, actions, onOpen, showClient, cho
 
   return (
     <>
-      <ul className="space-y-3 xl:hidden">
+      <ul className="stagger space-y-3 xl:hidden">
         {shown.map((post) => (
           <li key={post.id} className="flex items-start gap-1">
             {selecting && (
@@ -76,7 +76,7 @@ export function TableView({ posts, people, now, actions, onOpen, showClient, cho
         ))}
       </ul>
 
-      <div className="hidden rounded-3xl border bg-surface xl:block">
+      <div className="hidden card xl:block">
         <table className="w-full table-fixed">
           <thead>
             <tr className="text-left text-sm text-ink-faint [&_th]:font-medium">
@@ -102,7 +102,7 @@ export function TableView({ posts, people, now, actions, onOpen, showClient, cho
           </thead>
           <tbody>
             {shown.map((post) => (
-              <tr key={post.id} className={cn("border-t border-line", chosen.has(post.id) && "bg-sunken", post.status === "cancelled" && "text-ink-faint")}>
+              <tr key={post.id} className={cn("border-t border-line transition-colors hover:bg-sunken", chosen.has(post.id) && "bg-sunken", post.status === "cancelled" && "text-ink-faint")}>
                 <td className="py-1.5 pl-3">
                   <label className="grid size-11 cursor-pointer place-items-center">
                     <input type="checkbox" className={box} checked={chosen.has(post.id)} onChange={() => toggle(post.id)} />
@@ -133,7 +133,7 @@ export function TableView({ posts, people, now, actions, onOpen, showClient, cho
                       const assigneeName = people.find((person) => person.id === assigneeId)?.name ?? null;
                       actions.change(post, { assigneeId }, { assigneeId, assigneeName });
                     }}
-                    className={cn("h-11 w-full cursor-pointer truncate rounded-lg bg-transparent px-1 hover:bg-ground", !post.assigneeId && "text-ink-faint")}
+                    className={cn("h-11 w-full cursor-pointer truncate rounded-lg bg-transparent px-2 hover:bg-ground", !post.assigneeId && "text-ink-faint")}
                   >
                     <option value="">{(!post.assigneeId && post.assigneeName) || "Unassigned"}</option>
                     {post.assigneeId && !people.some((person) => person.id === post.assigneeId) && (

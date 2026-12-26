@@ -1,12 +1,12 @@
 import "server-only";
 import type { ClientStatus, CycleView } from "@/lib/clients";
-import { moneyOf, renewalState, type Overview } from "@/lib/dashboard";
+import { moneyNow, moneyOf, renewalState, type MoneyNow, type Overview } from "@/lib/dashboard";
 import type { Member } from "@/lib/roles";
 import { logoUrl } from "./clients";
 import { asMember } from "./db";
 import { listCharges } from "./payments";
 
-export async function getOverview(member: Member, today: string): Promise<Overview[]> {
+export async function getOverview(member: Member, today: string): Promise<{ clients: Overview[]; money: MoneyNow }> {
   const [rows, charges] = await Promise.all([
     asMember(member.id, (db) =>
       db<{
@@ -38,7 +38,7 @@ export async function getOverview(member: Member, today: string): Promise<Overvi
     ),
     listCharges(member),
   ]);
-  return rows.map((row) => {
+  const clients = rows.map((row) => {
     const cycle = row.start_date
       ? { start: row.start_date, end: row.end_date, status: row.cycle_status, decision: row.renewal_decision, total: row.total, posted: row.posted }
       : null;
@@ -56,4 +56,5 @@ export async function getOverview(member: Member, today: string): Promise<Overvi
       touched: row.at && { at: row.at.toISOString(), by: row.by },
     };
   });
+  return { clients, money: moneyNow(charges, today) };
 }

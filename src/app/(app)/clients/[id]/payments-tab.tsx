@@ -18,10 +18,10 @@ type Open = { kind: "add" | "charge"; charge: Charge } | { kind: "edit" | "void"
 export function PaymentsTab({ charges, payments, owner, now }: Props) {
   const [open, setOpen] = useState<Open>();
   const close = () => setOpen(undefined);
-  if (!charges.length) return <p className="rounded-3xl border bg-surface p-8 text-ink-soft">This client has nothing to pay yet.</p>;
+  if (!charges.length) return <p className="card p-8 text-ink-soft">This client has nothing to pay yet.</p>;
   const due = totalDue(charges, now);
   return (
-    <div className="space-y-5">
+    <div className="stagger space-y-5">
       <p className="text-lg">
         {due ? (
           <>
@@ -35,7 +35,7 @@ export function PaymentsTab({ charges, payments, owner, now }: Props) {
         const { status } = payState(charge, now);
         const own = payments.filter((payment) => payment.cycleId === charge.cycleId);
         return (
-          <section key={charge.cycleId} aria-label={monthOf(charge)} className="rounded-3xl border bg-surface">
+          <section key={charge.cycleId} aria-label={monthOf(charge)} className="card">
             <div className="p-5 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -122,7 +122,7 @@ export function PaymentsTab({ charges, payments, owner, now }: Props) {
       })}
       {open?.kind === "add" && <PaymentDialog charge={open.charge} now={now} onClose={close} />}
       {open?.kind === "edit" && <PaymentDialog charge={open.charge} payment={open.payment} now={now} onClose={close} />}
-      {open?.kind === "charge" && <ChargeDialog charge={open.charge} onClose={close} />}
+      {open?.kind === "charge" && <ChargeDialog charge={open.charge} now={now} onClose={close} />}
       {open?.kind === "void" && <VoidDialog payment={open.payment} onClose={close} />}
     </div>
   );

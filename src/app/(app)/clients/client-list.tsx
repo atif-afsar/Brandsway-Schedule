@@ -6,6 +6,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { ClientLogo } from "@/components/clients/client-logo";
 import { Button } from "@/components/ui/button";
+import { Choices } from "@/components/ui/choices";
 import type { ClientRow, ClientStatus } from "@/lib/clients";
 import { addDays, daysBetween, endsIn, shortDay } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -49,7 +50,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
     return (
       <>
         <PageHeader title="Clients" />
-        <div className="rounded-3xl border bg-surface px-6 py-16 text-center">
+        <div className="card px-6 py-16 text-center">
           <Store className="mx-auto size-9 text-ink-faint" aria-hidden />
           <h2 className="mt-3 text-xl font-bold">Add your first client</h2>
           <p className="mx-auto mt-1 mb-6 max-w-sm text-ink-soft">
@@ -64,21 +65,16 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
     <>
       <PageHeader title="Clients" action={buttons} />
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div role="group" aria-label="Show" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
-          {VIEWS.map((key) => (
-            <button
-              key={key}
-              aria-pressed={view === key}
-              onClick={() => setView(key)}
-              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 font-medium text-ink-soft transition-colors hover:bg-ink/6 aria-pressed:bg-ink aria-pressed:text-white"
-            >
-              {key === "all" ? "All" : text.clientStatus[key]}
-              <span className="tabular-nums opacity-85">
-                {key === "all" ? clients.length : clients.filter((client) => client.status === key).length}
-              </span>
-            </button>
-          ))}
-        </div>
+        <Choices
+          label="Show"
+          value={view}
+          onPick={setView}
+          options={VIEWS.map((key) => ({
+            key,
+            name: key === "all" ? "All" : text.clientStatus[key],
+            count: key === "all" ? clients.length : clients.filter((client) => client.status === key).length,
+          }))}
+        />
         <label className="relative block md:w-72">
           <span className="sr-only">Search clients</span>
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink-faint" aria-hidden />
@@ -92,7 +88,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border bg-surface">
+      <div className="overflow-hidden card">
         {!shown.length && (
           <div className="px-6 py-16 text-center">
             <p className="text-lg font-semibold">No clients match</p>
@@ -101,7 +97,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
             </Button>
           </div>
         )}
-        <ul className="divide-y divide-line">
+        <ul className="stagger divide-y divide-line">
           {shown.map((client) => {
             const { cycle } = client;
             const soon = cycle && client.status === "active" && cycle.decision === "pending" && daysBetween(now, cycle.end) <= 7;
@@ -110,7 +106,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
                 <Link
                   href={`/clients/${client.id}`}
                   className={cn(
-                    "grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 p-4 transition-colors hover:bg-sunken focus-visible:-outline-offset-2 lg:px-5",
+                    "group grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 p-4 transition-colors hover:bg-sunken focus-visible:-outline-offset-2 lg:px-5",
                     money
                       ? "lg:grid-cols-[auto_minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_auto]"
                       : "lg:grid-cols-[auto_minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1.2fr)_auto]",
@@ -143,7 +139,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
                         </span>
                         <span aria-hidden className="mt-1.5 block h-1.5 max-w-44 overflow-hidden rounded-full bg-line">
                           <span
-                            className="block h-full rounded-full bg-green"
+                            className="meter bg-green"
                             style={{ width: `${cycle.total ? (cycle.posted / cycle.total) * 100 : 0}%` }}
                           />
                         </span>
@@ -163,7 +159,7 @@ export function ClientList({ clients, money, now }: { clients: ClientRow[]; mone
                       {!!client.due && <span className="block text-[15px] text-ink-soft tabular-nums">{formatMoney(client.due)} due</span>}
                     </span>
                   )}
-                  <ChevronRight className="col-start-3 row-start-1 size-5 text-ink-faint lg:col-start-auto lg:row-start-auto" aria-hidden />
+                  <ChevronRight className="col-start-3 row-start-1 size-5 text-ink-faint transition-transform duration-200 group-hover:translate-x-1 lg:col-start-auto lg:row-start-auto" aria-hidden />
                 </Link>
               </li>
             );

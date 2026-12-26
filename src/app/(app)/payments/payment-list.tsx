@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Band, BandMeter } from "@/components/app/band";
 import { PageHeader } from "@/components/app/page-header";
 import { ClientLogo } from "@/components/clients/client-logo";
 import { ChargeDialog, monthOf, PaymentDialog } from "@/components/payments/dialogs";
 import { Balance, PaidBar, PayBadge } from "@/components/payments/pay-status";
 import { Button } from "@/components/ui/button";
+import { Choices } from "@/components/ui/choices";
+import { CountUp } from "@/components/ui/count-up";
 import { inputStyle } from "@/components/ui/field";
 import { addDays, longDay, monthName } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -19,6 +22,7 @@ import { text } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 const PAGE = 50;
+const COLUMNS = "gap-x-6 lg:grid-cols-[minmax(0,1.5fr)_7rem_minmax(0,1.5fr)_minmax(0,1fr)_9.75rem]";
 
 export function PaymentList({ charges, payments, now }: { charges: Charge[]; payments: Payment[]; now: string }) {
   const asked = useSearchParams().get("status");
@@ -41,6 +45,7 @@ export function PaymentList({ charges, payments, now }: { charges: Charge[]; pay
     .sort((a, b) => PAY_STATUSES.indexOf(a.status) - PAY_STATUSES.indexOf(b.status));
   const overdue = withState.filter((row) => row.status === "overdue").reduce((sum, row) => sum + row.balance, 0);
   const due = totalDue(scope, now);
+  const received = scope.reduce((sum, charge) => sum + charge.received, 0);
   /** Saves the months on screen, with real numbers so they can be added up in Excel. */
   async function exportFile() {
     try {
@@ -81,7 +86,7 @@ export function PaymentList({ charges, payments, now }: { charges: Charge[]; pay
     return (
       <>
         <PageHeader title={text.pages.payments} />
-        <div className="rounded-3xl border bg-surface px-6 py-16 text-center">
+        <div className="card px-6 py-16 text-center">
           <IndianRupee className="mx-auto size-9 text-ink-faint" aria-hidden />
           <h2 className="mt-3 text-xl font-bold">No payments yet</h2>
           <p className="mt-1 text-ink-soft">Each client&rsquo;s month appears here once the client is added.</p>
@@ -90,74 +95,85 @@ export function PaymentList({ charges, payments, now }: { charges: Charge[]; pay
     );
   return (
     <>
-      <PageHeader
+      <Band
         title={text.pages.payments}
-        note={
-          <>
-            <strong className="font-semibold text-ink tabular-nums">{formatMoney(due)}</strong> due
-            {overdue > 0 && overdue === due && <span className="font-semibold text-brand-deep">, all overdue</span>}
-            {overdue > 0 && overdue < due && (
-              <>
-                , of which <strong className="font-semibold text-brand-deep tabular-nums">{formatMoney(overdue)}</strong> is overdue
-              </>
-            )}
-          </>
-        }
         action={
           <div className="flex flex-wrap gap-2 max-sm:w-full">
-            <Button asChild look="plain" className="max-sm:flex-1">
+            <Button asChild look="onWine" className="max-sm:flex-1">
               <Link href="/import">
                 <FileSpreadsheet aria-hidden /> Import sheet
               </Link>
             </Button>
-            <Button look="plain" onClick={exportFile} disabled={!shown.length} className="max-sm:flex-1">
+            <Button look="onWine" onClick={exportFile} disabled={!shown.length} className="max-sm:flex-1">
               <Download aria-hidden /> Export
             </Button>
           </div>
         }
-      />
-      <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div role="group" aria-label="Payment status" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
-          {(["all", ...PAY_STATUSES] as const).filter((key) => key === "all" || key === status || withState.some((row) => fits(row, key))).map((key) => (
-            <button
-              key={key}
-              aria-pressed={status === key}
-              onClick={() => setStatus(key)}
-              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 font-medium text-ink-soft hover:bg-ink/6 aria-pressed:bg-ink aria-pressed:text-white"
-            >
-              {key === "all" ? "All" : text.payStatus[key]}
-              <span className="tabular-nums opacity-85">{key === "all" ? scope.length : withState.filter((row) => fits(row, key)).length}</span>
-            </button>
+      >
+        <BandMeter
+          value={<CountUp value={received} show={formatMoney} />}
+          words="received"
+          share={received + due ? received / (received + due) : 0}
+        />
+        <dl className="grid grid-cols-2 gap-6">
+          {[
+            ["Still due", due],
+            ["Overdue", overdue],
+          ].map(([name, amount]) => (
+            <div key={name} className="border-l-2 border-white/20 pl-4">
+              <dt className="text-wine-text">{name}</dt>
+              <dd className="text-2xl leading-tight font-bold tabular-nums">
+                <CountUp value={Number(amount)} show={formatMoney} />
+              </dd>
+            </div>
           ))}
-        </div>
+        </dl>
+      </Band>
+      <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <Choices
+          label="Payment status"
+          value={status}
+          onPick={setStatus}
+          options={(["all", ...PAY_STATUSES] as const)
+            .map((key) => ({ key, name: key === "all" ? "All" : text.payStatus[key], count: key === "all" ? scope.length : withState.filter((row) => fits(row, key)).length }))
+            .filter(({ key, count }) => key === "all" || key === status || count)}
+        />
         <div className="flex gap-2">
           {select("Client", client, setClient, "All clients", clients)}
           {select("Month", month, setMonth, "All months", months.map((key) => [key, monthName(key)]))}
         </div>
       </div>
 
-      {!shown.length && <p className="rounded-3xl border bg-surface p-8 text-center text-ink-soft">No months match these filters.</p>}
-      <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-line lg:rounded-3xl lg:border lg:bg-surface">
+      {!shown.length && <p className="card p-8 text-center text-ink-soft">No months match these filters.</p>}
+      <div className="lg:card">
+      {shown.length > 0 && (
+        <div aria-hidden className={cn("hidden px-5 py-3 text-sm font-medium text-ink-faint lg:grid", COLUMNS)}>
+          {["Client", "Status", "Received", "Still due"].map((name) => (
+            <span key={name}>{name}</span>
+          ))}
+        </div>
+      )}
+      <ul className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 md:max-lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-0">
         {shown.slice(0, limit).map(({ charge, status: state }) => {
           const parts = payments.filter((payment) => payment.cycleId === charge.cycleId && !payment.voided);
           const open = opened === charge.cycleId;
           return (
             <li
               key={charge.cycleId}
-              className="grid grid-cols-2 items-center gap-x-4 gap-y-3 max-lg:rounded-2xl max-lg:border max-lg:bg-surface max-lg:p-4 lg:grid-cols-[minmax(0,1.4fr)_8.5rem_minmax(0,1.5fr)_minmax(0,1fr)_10.5rem] lg:px-5 lg:py-3"
+              className={cn("grid items-center gap-y-3 max-lg:content-start max-lg:card max-lg:p-4 lg:border-t lg:px-5 lg:py-3.5", COLUMNS)}
             >
-              <Link href={`/clients/${charge.clientId}?tab=payments`} className="col-span-2 flex min-w-0 items-center gap-3 rounded-lg lg:col-span-1">
+              <Link href={`/clients/${charge.clientId}?tab=payments`} className="flex min-w-0 items-center gap-3 rounded-lg">
                 <ClientLogo name={charge.clientName} logo={charge.clientLogo} />
                 <span className="min-w-0 leading-snug">
                   <span className="block truncate text-[17px] font-semibold">{charge.clientName}</span>
                   <span className="block truncate text-[15px] text-ink-soft">{monthOf(charge)}</span>
                 </span>
               </Link>
-              <span className="flex flex-wrap gap-1.5 max-lg:col-span-2">
+              <span className="flex flex-wrap gap-1.5 lg:flex-col lg:items-start">
                 <PayBadge status={state} />
                 {state === "overdue" && isPartPaid(charge) && <PayBadge status="part" />}
               </span>
-              <div className="max-lg:col-span-2 lg:pr-4">
+              <div>
                 <PaidBar charge={charge} />
                 {parts.length > 0 && (
                   <button
@@ -169,20 +185,8 @@ export function PaymentList({ charges, payments, now }: { charges: Charge[]; pay
                     <ChevronDown aria-hidden className={cn("size-4 transition-transform", open && "rotate-180")} />
                   </button>
                 )}
-                {open && (
-                  <ul aria-label={`Payments from ${charge.clientName}`} className="mt-2 divide-y divide-line rounded-xl bg-sunken px-3">
-                    {parts.map((payment) => (
-                      <li key={payment.id} className="py-2 leading-snug">
-                        <span className="block font-semibold tabular-nums">{formatMoney(payment.amount)}</span>
-                        <span className="text-[15px] text-ink-soft">
-                          {text.methods[payment.method]} on {longDay(payment.paidOn)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </div>
-              <span className="leading-snug max-lg:col-span-2">
+              <span className="leading-snug max-lg:order-1">
                 <Balance charge={charge} now={now} />
                 {charge.dueDate && (state === "due" || state === "part" || state === "overdue") && (
                   <span className={cn("block text-[15px]", state === "overdue" ? "text-brand-deep" : "text-ink-faint")}>
@@ -190,7 +194,7 @@ export function PaymentList({ charges, payments, now }: { charges: Charge[]; pay
                   </span>
                 )}
               </span>
-              <span className="max-lg:col-span-2 lg:text-right">
+              <span className="max-lg:order-1 lg:text-right">
                 {state === "unset" ? (
                   <Button look="plain" className="max-lg:w-full" onClick={() => setPricing(charge)} aria-label={`Set price: ${charge.clientName}, ${monthOf(charge)}`}>
                     Set price
@@ -201,10 +205,23 @@ export function PaymentList({ charges, payments, now }: { charges: Charge[]; pay
                   </Button>
                 ) : null}
               </span>
+              {open && (
+                <ul aria-label={`Payments from ${charge.clientName}`} className="grid animate-open gap-x-8 rounded-xl bg-sunken px-4 py-1 sm:grid-cols-2 lg:col-span-full xl:grid-cols-3">
+                  {parts.map((payment) => (
+                    <li key={payment.id} className="py-2.5 leading-snug">
+                      <span className="block font-semibold tabular-nums">{formatMoney(payment.amount)}</span>
+                      <span className="text-[15px] text-ink-soft">
+                        {text.methods[payment.method]} on {longDay(payment.paidOn)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           );
         })}
       </ul>
+      </div>
       {shown.length > limit && (
         <div className="mt-4 text-center">
           <Button look="plain" onClick={() => setLimit(limit + PAGE * 2)}>
@@ -212,7 +229,7 @@ export function PaymentList({ charges, payments, now }: { charges: Charge[]; pay
           </Button>
         </div>
       )}
-      {pricing && <ChargeDialog charge={pricing} onClose={() => setPricing(undefined)} />}
+      {pricing && <ChargeDialog charge={pricing} now={now} onClose={() => setPricing(undefined)} />}
       {paying && <PaymentDialog charge={paying} now={now} onClose={() => setPaying(undefined)} />}
     </>
   );

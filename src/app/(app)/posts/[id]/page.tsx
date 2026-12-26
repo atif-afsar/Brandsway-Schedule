@@ -20,7 +20,7 @@ export default async function PostPage({ params }: PageProps<"/posts/[id]">) {
   const manages = managesPosts(member.roles);
   const people = manages ? (await listChoices(member)).people : [];
   return (
-    <article className="mx-auto max-w-3xl rounded-3xl border bg-surface p-4 sm:p-8">
+    <article className="mx-auto max-w-3xl card p-4 sm:p-8">
       <header className="mb-3 flex items-center gap-4">
         <ClientLogo name={post.clientName} logo={post.clientLogo} className="size-14 rounded-2xl" />
         <div className="min-w-0">

@@ -1,24 +1,27 @@
 @import "tailwindcss";
 
-/* Red is the brand and also means "needs attention". Main buttons are ink, so red stays rare. */
+/* Wine and red are the brand. Red words and badges mean "needs attention". */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  --color-ground: #f3f4f7;
+  --color-ground: #f5f3f5;
   --color-surface: #ffffff;
-  --color-sunken: #f8f9fb;
-  --color-line: #e2e5eb;
-  --color-line-strong: #868d9b;
-  --color-ink: #171a21;
-  --color-ink-soft: #414857;
-  --color-ink-faint: #5f6675;
+  --color-sunken: #faf8f9;
+  --color-line: #e9e4e8;
+  --color-line-strong: #91868d;
+  --color-ink: #21161a;
+  --color-ink-soft: #4e4248;
+  --color-ink-faint: #6b5f66;
 
   --color-brand: #d7132a;
   --color-brand-deep: #a00c20;
-  --color-brand-wash: #fdeef0;
+  --color-brand-wash: #fdecee;
+  --color-wine: #3d0a16;
+  --color-wine-soft: #591524;
+  --color-wine-text: #e9c9cf;
 
   --color-blue: #1d5fc4;
   --color-blue-wash: #e8f0fc;
@@ -30,9 +33,22 @@
   --color-green-wash: #e3f5ec;
 
   --font-sans: var(--font-anek), system-ui, "Segoe UI", sans-serif;
-  --shadow-pop: 0 1px 2px rgb(23 26 33 / 0.06), 0 12px 32px rgb(23 26 33 / 0.14);
-  --animate-rise: rise 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
-  --animate-fade: fade 140ms ease-out;
+  --radius-3xl: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(61 10 22 / 0.05), 0 4px 16px rgb(61 10 22 / 0.04);
+  --shadow-lift: 0 2px 4px rgb(61 10 22 / 0.06), 0 12px 28px rgb(61 10 22 / 0.11);
+  --shadow-pop: 0 2px 6px rgb(61 10 22 / 0.1), 0 24px 60px rgb(61 10 22 / 0.22);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.45, 0.5, 1);
+  --animate-rise: rise 240ms var(--ease-out);
+  --animate-page: rise 360ms var(--ease-out);
+  --animate-fade: fade 200ms ease-out;
+  --animate-pop: pop 300ms var(--ease-spring);
+  --animate-sheet: sheet 380ms var(--ease-out);
+  --animate-side: side 380ms var(--ease-out);
+  --animate-open: open 260ms var(--ease-out);
+  --animate-grow: grow 800ms var(--ease-out) 120ms backwards;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
 
   @keyframes rise {
     from {
@@ -43,6 +59,38 @@
   @keyframes fade {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.95);
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes side {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes shimmer {
+    50% {
+      opacity: 0.45;
     }
   }
 }
@@ -83,7 +131,73 @@
     ::before,
     ::after {
       animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 1ms !important;
+      transition-delay: 0ms !important;
     }
   }
+}
+
+/* The white panel everything sits on. */
+@utility card {
+  border-radius: var(--radius-3xl);
+  border-width: 1px;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+/* The coloured part of a progress bar. It grows into place, and slides when the number changes. */
+@utility meter {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left;
+  animation: var(--animate-grow);
+  transition: width 500ms var(--ease-out);
+}
+/* The rows of a list arrive one after another. Only the first dozen wait, so long lists stay quick. */
+@utility stagger {
+  & > * {
+    animation: rise 380ms var(--ease-out) backwards;
+    animation-delay: calc(min(sibling-index() - 1, 12) * 35ms);
+  }
+  @supports not (animation-delay: calc(sibling-index() * 1ms)) {
+    & > :nth-child(2) { animation-delay: 35ms; }
+    & > :nth-child(3) { animation-delay: 70ms; }
+    & > :nth-child(4) { animation-delay: 105ms; }
+    & > :nth-child(5) { animation-delay: 140ms; }
+    & > :nth-child(6) { animation-delay: 175ms; }
+    & > :nth-child(7) { animation-delay: 210ms; }
+    & > :nth-child(n + 8) { animation-delay: 245ms; }
+  }
+}
+
+/* One drop-down arrow and one tick box everywhere, instead of each browser's own. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b5f66' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 1rem;
+  padding-right: 2rem !important;
+}
+input[type="checkbox"] {
+  appearance: none;
+  cursor: pointer;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 0.45rem;
+  background: var(--color-surface) center / 0 no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-6.5'/%3E%3C/svg%3E");
+  transition: background-color 160ms, border-color 160ms, background-size 260ms var(--ease-spring), transform 160ms;
+}
+input[type="checkbox"]:hover {
+  border-color: var(--color-ink);
+}
+input[type="checkbox"]:active {
+  transform: scale(0.88);
+}
+input[type="checkbox"]:checked {
+  border-color: var(--tick, var(--color-ink));
+  background-color: var(--tick, var(--color-ink));
+  background-size: 88%;
 }

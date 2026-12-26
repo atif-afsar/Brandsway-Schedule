@@ -99,7 +99,7 @@ export function NewClient({ money, now }: { money: boolean; now: string }) {
         <ArrowLeft className="size-4.5" aria-hidden /> Clients
       </Link>
       <h1 className="mt-1 mb-5 text-[2rem] leading-tight font-bold tracking-tight">Add client</h1>
-      <form onSubmit={onSubmit} onChange={(event) => setErrors((all) => without(all, event))} noValidate className="space-y-6 rounded-3xl border bg-surface p-5 sm:p-8">
+      <form onSubmit={onSubmit} onChange={(event) => setErrors((all) => without(all, event))} noValidate className="space-y-6 card p-5 sm:p-8">
         <Field
           label="Client name"
           name="name"

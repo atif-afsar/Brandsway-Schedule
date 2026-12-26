@@ -19,7 +19,7 @@ const FIT = 25;
 
 function BoardCard({ post, now, actions, onOpen, showClient }: Omit<Props, "posts"> & { post: PostRow }) {
   return (
-    <article className="rounded-2xl border bg-surface p-3">
+    <article className="card p-3 transition duration-200 ease-out hover:shadow-lift">
       <button onClick={() => onOpen(post)} className="block min-h-11 w-full rounded-lg text-left">
         <span className="flex items-center gap-1.5 text-sm text-ink-soft">
           <TypeMark type={post.type} className="size-4" />

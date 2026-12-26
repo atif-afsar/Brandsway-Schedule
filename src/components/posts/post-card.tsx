@@ -22,7 +22,7 @@ type Props = {
 /** A post as a card: used on phones, in My tasks and for a chosen calendar day. */
 export function PostCard({ post, now, manages, actions, onOpen, showClient = true, showPerson = true, className }: Props) {
   return (
-    <article className={cn("rounded-2xl border bg-surface p-4", className)}>
+    <article className={cn("card flex flex-col p-4 transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lift", className)}>
       <div className="flex items-start gap-3">
         <button onClick={() => onOpen(post)} className="-m-1 min-h-11 min-w-0 flex-1 rounded-lg p-1 text-left">
           <span className="flex items-center gap-2 text-[15px] text-ink-soft">
@@ -40,7 +40,7 @@ export function PostCard({ post, now, manages, actions, onOpen, showClient = tru
           </span>
         )}
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2">
         <span className="flex flex-wrap items-center gap-x-3">
           <StatusMenu post={post} manages={manages} actions={actions} />
           <Flag post={post} now={now} />

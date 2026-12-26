@@ -9,7 +9,7 @@ export default defineConfig({
   timeout: 60_000,
   reporter: "list",
   globalSetup: "./tests/e2e/reset.ts",
-  use: { baseURL: url, trace: "retain-on-failure" },
+  use: { baseURL: url, trace: "retain-on-failure", contextOptions: { reducedMotion: "reduce" } },
   projects: [
     { name: "laptop", use: { viewport: { width: 1366, height: 768 } } },
     { name: "phone", use: { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true } },

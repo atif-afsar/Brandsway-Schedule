@@ -20,7 +20,7 @@ export function TaskList({ tasks, manages, people, now }: { tasks: PostRow[]; ma
     <>
       <PageHeader title={text.pages.tasks} note={sections.length ? `${toDo} ${toDo === 1 ? "post" : "posts"} to work on` : undefined} />
       {!sections.length && (
-        <div className="rounded-3xl border bg-surface px-6 py-16 text-center">
+        <div className="card px-6 py-16 text-center">
           <CircleCheck className="mx-auto size-9 text-green" aria-hidden />
           <h2 className="mt-3 text-xl font-bold">You&apos;re all caught up</h2>
           <p className="mt-1 text-ink-soft">New posts appear here as soon as they are assigned to you.</p>
@@ -36,7 +36,7 @@ export function TaskList({ tasks, manages, people, now }: { tasks: PostRow[]; ma
               {text.tasks[key]}
               <span className="text-base font-semibold text-ink-faint">{items.length}</span>
             </h2>
-            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="stagger grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {items.map((post) => (
                 <li key={post.id} className="min-w-0">
                   <PostCard post={post} now={now} manages={manages} actions={actions} onOpen={opened.open} showPerson={false} className="h-full" />

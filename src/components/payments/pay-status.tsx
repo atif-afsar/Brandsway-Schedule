@@ -31,12 +31,15 @@ export function PaidBar({ charge, adding = 0 }: { charge: Pick<Charge, "price" |
   const received = charge.received + adding;
   return (
     <div className="leading-snug">
-      <p className="text-[15px] text-ink-soft tabular-nums">
-        <strong className="text-base font-semibold text-ink">{formatMoney(received)}</strong> of {formatMoney(price)} received
+      <p className="flex items-baseline justify-between gap-3 text-[15px] text-ink-soft tabular-nums">
+        <span>
+          <strong className="text-base font-semibold text-ink">{formatMoney(received)}</strong> of {formatMoney(price)} received
+        </span>
+        <span className="text-sm font-semibold">{Math.floor(share(received))}%</span>
       </p>
       <div aria-hidden className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-ink/10">
-        <span className={cn("h-full bg-green", adding > 0 && "opacity-50")} style={{ width: `${before}%` }} />
-        {adding > 0 && <span className="h-full bg-green" style={{ width: `${share(received) - before}%` }} />}
+        <span className={cn("meter rounded-none bg-green", adding > 0 && "opacity-50")} style={{ width: `${before}%` }} />
+        {adding > 0 && <span className="meter rounded-none bg-green" style={{ width: `${share(received) - before}%` }} />}
       </div>
     </div>
   );

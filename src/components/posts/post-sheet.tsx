@@ -43,7 +43,7 @@ export function PostSheet({ id, row, onClose, manages, people, now }: Props) {
   return (
     <Radix.Root open onOpenChange={onClose}>
       <Radix.Portal>
-        <Radix.Overlay className="fixed inset-0 z-40 animate-fade bg-ink/45" />
+        <Radix.Overlay className="fixed inset-0 z-40 animate-fade bg-ink/50 backdrop-blur-[3px]" />
         <Radix.Content
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
@@ -51,7 +51,7 @@ export function PostSheet({ id, row, onClose, manages, people, now }: Props) {
             event.preventDefault();
             (event.currentTarget as HTMLElement).focus();
           }}
-          className="fixed inset-y-0 right-0 z-40 flex w-full animate-rise flex-col bg-surface shadow-pop focus:outline-none sm:max-w-xl"
+          className="fixed inset-y-0 right-0 z-40 flex w-full animate-side flex-col bg-surface shadow-pop focus:outline-none sm:max-w-xl"
         >
           <header className="flex items-start gap-3 border-b py-3 pr-2 pl-4 sm:pl-6">
             {row && <ClientLogo name={row.clientName} logo={row.clientLogo} />}

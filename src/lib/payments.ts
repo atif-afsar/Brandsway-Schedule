@@ -45,6 +45,11 @@ export function payState(charge: Pick<Charge, "price" | "discount" | "received" 
 export const isPartPaid = (charge: Pick<Charge, "price" | "discount" | "received">) =>
   charge.price !== null && charge.received > 0 && charge.received < charge.price - charge.discount;
 
+/** The parts clients usually pay, as a percentage of the price. */
+export const PARTS = [20, 30, 50] as const;
+/** A percentage of the price, to the nearest rupee. */
+export const partOf = (price: number, percent: number) => Math.round((price * percent) / 10_000) * 100;
+
 /** Old months that never got a price are history, not work. Only the newest month of a client who is still here asks for one. */
 export function withoutOldUnpriced(charges: Charge[]): Charge[] {
   const newest = new Map<string, string>();
@@ -61,8 +66,15 @@ export const paymentSchema = z.object({ id: z.uuid(), ...details });
 export const editPaymentSchema = z.object({ seen: z.string().max(40), ...details });
 export const voidSchema = z.object({ reason: z.string().trim().min(1, "Say why, so the history makes sense").max(500, "Keep this under 500 characters") });
 export const chargeSchema = z
-  .object({ price: optionalAmount, discount: optionalAmount.transform((paise) => paise ?? 0), dueDate: date })
-  .superRefine(({ price, discount }, context) => {
+  .object({
+    price: optionalAmount,
+    discount: optionalAmount.transform((paise) => paise ?? 0),
+    dueDate: date,
+    /** Money that came in with the price, such as 50% in advance. */
+    advance: z.object({ id: z.uuid(), amount: paid, paidOn: date, method: z.enum(PAYMENT_METHODS) }).optional(),
+  })
+  .superRefine(({ price, discount, advance }, context) => {
+    if (advance && price === null) context.addIssue({ code: "custom", path: ["price"], message: "Enter the price first" });
     if (discount > (price ?? 0)) context.addIssue({ code: "custom", path: ["discount"], message: "The discount can't be more than the price" });
   });
 export const renewSchema = datesSchema.and(z.object({ package: packageSchema, price: optionalAmount, dueDate: date }));

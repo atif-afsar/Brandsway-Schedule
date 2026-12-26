@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: { default: `BrandsWay ${text.product}`, template: `%s · BrandsWay ${text.product}` },
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#f3f4f7", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#3d0a16", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

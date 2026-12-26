@@ -40,16 +40,18 @@ test("HR records payments, and the owner corrects and voids them", async ({ page
   await row.getByRole("button", { name: /Add payment/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Amount received")).toHaveValue("20000");
-  await dialog.getByRole("radio", { name: /Part payment/ }).check();
+  await dialog.getByRole("radio", { name: /Other amount/ }).check();
   await expect(dialog.getByLabel("Amount received")).toHaveValue("");
   await expect(dialog.getByLabel("Amount received")).toBeFocused();
   await dialog.getByRole("radio", { name: /Full amount/ }).check();
   await expect(dialog.getByLabel("Amount received")).toHaveValue("20000");
+  await dialog.getByRole("radio", { name: /20%/ }).check();
+  await expect(dialog.getByLabel("Amount received")).toHaveValue("4000");
   await dialog.getByLabel("Amount received").fill("0");
   await dialog.getByRole("button", { name: "Add payment" }).click();
   await expect(dialog.getByText("Enter an amount above zero")).toBeVisible();
   await dialog.getByLabel("Amount received").fill("10,000");
-  await expect(dialog.getByRole("radio", { name: /Part payment/ })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: /50%/ })).toBeChecked();
   await expect(dialog.getByText("₹10,000 will still be due")).toBeVisible();
   await dialog.getByText("Add a reference or note").click();
   await dialog.getByLabel("Reference").fill("UPI-DEMO-1");
@@ -72,16 +74,16 @@ test("HR records payments, and the owner corrects and voids them", async ({ page
   const change = async (label: string, value: string) => {
     await page.getByRole("button", { name: "Price or discount" }).click();
     await dialog.getByLabel(label).fill(value);
-    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await dialog.getByRole("button", { name: "Save" }).click();
   };
-  await change("Payment due", addDays(now, -1));
+  await change("Rest due by", addDays(now, -1));
   await expect(page.getByText("Overdue")).toBeVisible();
   await expect(page.getByText("Part paid")).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "₹10,000 due" })).toBeVisible();
   await change("Discount", "30000");
   await expect(dialog.getByText("The discount can't be more than the price")).toBeVisible();
   await dialog.getByLabel("Discount").fill("10000");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Nothing is due.")).toBeVisible();
   await expect(page.getByText("₹20,000 less ₹10,000 discount")).toBeVisible();
 
@@ -159,6 +161,37 @@ test("the owner renews, changes the renewal, then pauses instead", async ({ page
   await expect(banner.getByRole("button", { name: "Renew instead" })).toBeVisible();
   await page.goto("/clients");
   await expect(page.getByRole("link", { name: new RegExp(name) })).toContainText("Pauses in 4 days");
+});
+
+test("a price and a part paid in advance are saved together", async ({ page, baseURL }, info) => {
+  const name = `Opal Prints ${info.project.name}`;
+  await login(page, baseURL!, "owner");
+  await makeClient(page, baseURL!, name, "");
+  await page.goto("/payments");
+  const row = page.getByRole("main").getByRole("listitem").filter({ hasText: name });
+  await row.getByRole("button", { name: /Set price/ }).click();
+  const dialog = page.getByRole("dialog");
+  // Choosing a part before the price asks for the price, and saves nothing.
+  await dialog.getByRole("radio", { name: /50% advance/ }).check();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Enter the price first")).toBeVisible();
+  await dialog.getByLabel("Price (₹)").fill("30,000");
+  await dialog.getByLabel("Discount").fill("5000");
+  await expect(dialog.getByRole("radio", { name: /50% advance/ })).toBeChecked();
+  await expect(dialog.getByText("₹12,500 still due")).toBeVisible();
+  await dialog.getByRole("radio", { name: /20% advance/ }).check();
+  await expect(dialog.getByText("₹20,000 still due")).toBeVisible();
+  await dialog.getByRole("radio", { name: /Other amount/ }).check();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Enter an amount, like 5,000")).toBeVisible();
+  await dialog.getByRole("radio", { name: /50% advance/ }).check();
+  await checkLayout(page);
+  await page.screenshot({ path: info.outputPath("price.png"), ...shot });
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(row).toContainText("Part paid");
+  await expect(row).toContainText("₹12,500 of ₹25,000 received");
+  await row.getByRole("button", { name: "1 payment" }).click();
+  await expect(row.getByRole("list")).toContainText("₹12,500");
 });
 
 test("money stays hidden and month-end choices stay with the owner", async ({ page, baseURL }, info) => {

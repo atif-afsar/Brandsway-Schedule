@@ -24,7 +24,7 @@ function Chip({ post, now, showClient, onOpen }: { post: PostRow; now: string; s
       data-compact
       onClick={() => onOpen?.(post)}
       title={`${post.clientName}: ${titleOf(post)}. ${text.status[post.status]}`}
-      className={cn("flex h-8 w-full items-center pointer-coarse:h-11 gap-1.5 rounded-lg px-2 text-left text-sm font-semibold", STATUS_TINT[post.status], late && "outline-2 -outline-offset-2 outline-brand")}
+      className={cn("flex h-8 w-full items-center pointer-coarse:h-11 gap-1.5 rounded-lg px-2 text-left text-sm font-semibold transition duration-150 hover:brightness-95 active:scale-[0.97]", STATUS_TINT[post.status], late && "outline-2 -outline-offset-2 outline-brand")}
     >
       <Icon className="size-4 shrink-0" aria-hidden />
       <span className="truncate">{showClient ? post.clientName : (post.topic ?? text.postTypes[post.type].one)}</span>
@@ -64,7 +64,7 @@ export function CalendarView({ posts, from, to, now, actions, onOpen, showClient
     <>
       {/* Phones: a small month to choose a day from, with that day's posts below. */}
       <div className="lg:hidden">
-        <div className="grid grid-cols-7 gap-1 rounded-3xl border bg-surface p-2.5">
+        <div className="grid grid-cols-7 gap-1 card p-2.5">
           {WEEK.map((name) => (
             <span key={name} aria-hidden className="pb-1 text-center text-[13px] text-ink-faint">
               {name}
@@ -80,7 +80,7 @@ export function CalendarView({ posts, from, to, now, actions, onOpen, showClient
                 aria-pressed={date === day}
                 aria-label={`${dayName(date)}, ${items.length} ${items.length === 1 ? "post" : "posts"}`}
                 className={cn(
-                  "flex h-13 flex-col items-center gap-1 rounded-xl pt-1.5 font-semibold aria-pressed:bg-ink aria-pressed:text-white",
+                  "flex h-13 flex-col items-center gap-1 rounded-xl pt-1.5 font-semibold transition-colors aria-pressed:bg-wine aria-pressed:text-white",
                   date === now && "outline-2 -outline-offset-2 outline-brand",
                   weekday(date) === 0 && "text-ink-faint",
                 )}
@@ -113,7 +113,7 @@ export function CalendarView({ posts, from, to, now, actions, onOpen, showClient
         )}
       </div>
 
-      <div className="hidden overflow-hidden rounded-3xl border bg-surface lg:block">
+      <div className="hidden overflow-hidden card lg:block">
         <div aria-hidden className="grid grid-cols-7 border-b text-sm font-medium text-ink-faint">
           {WEEK.map((name) => (
             <span key={name} className="px-3 py-2">

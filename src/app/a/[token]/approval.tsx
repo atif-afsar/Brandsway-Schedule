@@ -69,7 +69,7 @@ export function Approval({ token, view }: { token: string; view: Extract<Approva
         <ul className="space-y-5">
           {view.posts.map((post) => (
             <li key={post.id}>
-              <article aria-label={titleOf(post)} className="overflow-hidden rounded-3xl border bg-surface">
+              <article aria-label={titleOf(post)} className="overflow-hidden card">
                 {post.preview && (
                   // The picture is private to this link, so the image optimiser cannot fetch it.
                   // eslint-disable-next-line @next/next/no-img-element

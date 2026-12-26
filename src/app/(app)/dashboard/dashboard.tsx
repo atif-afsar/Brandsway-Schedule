@@ -3,12 +3,14 @@
 import { CalendarClock, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Clock, Hourglass, IndianRupee, Search, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { Band, BandMeter } from "@/components/app/band";
 import { PageHeader } from "@/components/app/page-header";
 import { ClientLogo } from "@/components/clients/client-logo";
 import { PayBadge } from "@/components/payments/pay-status";
 import { Button } from "@/components/ui/button";
+import { CountUp } from "@/components/ui/count-up";
 import { inputStyle } from "@/components/ui/field";
-import { hasTodo, REASONS, reasonsFor, TODOS, type Overview, type Todo } from "@/lib/dashboard";
+import { hasTodo, REASONS, reasonsFor, TODOS, type MoneyNow, type Overview, type Todo } from "@/lib/dashboard";
 import { ago, endsIn, longDay } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { text } from "@/lib/text";
@@ -49,7 +51,14 @@ function monthEnd(client: Overview, now: string) {
   return endsIn(client.cycle.end, now);
 }
 
-export function Dashboard({ clients, now, at }: { clients: Overview[]; now: string; at: string }) {
+function greeting(at: string) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date(at)));
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+type Props = { clients: Overview[]; money: MoneyNow; name: string; now: string; at: string };
+
+export function Dashboard({ clients, money, name, now, at }: Props) {
   const [focus, setFocus] = useState<Todo>();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("attention");
@@ -73,7 +82,7 @@ export function Dashboard({ clients, now, at }: { clients: Overview[]; now: stri
     return (
       <>
         <PageHeader title={text.pages.dashboard} />
-        <div className="rounded-3xl border bg-surface px-6 py-16 text-center">
+        <div className="card px-6 py-16 text-center">
           <h2 className="text-xl font-bold">Start with your first client</h2>
           <p className="mx-auto mt-1 mb-6 max-w-sm text-ink-soft">Content, approvals, month end and payments for every client will show here.</p>
           <Button asChild>
@@ -83,38 +92,50 @@ export function Dashboard({ clients, now, at }: { clients: Overview[]; now: stri
       </>
     );
 
-  const row = "lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.15fr)_4.5rem_4rem_minmax(0,1.2fr)_minmax(0,1.35fr)_minmax(0,1.2fr)_1.25rem]";
+  const running = clients.filter((client) => client.status === "active" && client.cycle);
+  const total = sum(running, (client) => client.cycle!.total);
+  const posted = sum(running, (client) => client.cycle!.posted);
+  const row = "lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1.1fr)_4rem_3rem_minmax(0,1.3fr)_minmax(0,1.05fr)_1.25rem]";
   return (
     <>
-      <PageHeader title={text.pages.dashboard} note={longDay(now)} />
+      <Band title={text.pages.dashboard} note={`${greeting(at)}, ${name}. ${longDay(now)}`}>
+        <BandMeter value={posted} words={`of ${total} posts are up this month`} share={total ? posted / total : 0} />
+        <BandMeter
+          value={<CountUp value={money.received} show={formatMoney} />}
+          words={money.asked ? `of ${formatMoney(money.asked)} received this month` : "received this month"}
+          share={money.asked ? money.received / money.asked : 0}
+        />
+      </Band>
       <section aria-labelledby="todo" className="mb-8">
         <h2 id="todo" className="mb-3 text-xl font-bold">
           To do
         </h2>
         {!todos.length ? (
-          <p className="flex items-center gap-3 rounded-3xl border bg-surface p-5 font-medium">
+          <p className="flex items-center gap-3 card p-5 font-medium">
             <CircleCheck className="size-6 text-green" aria-hidden /> Everything is on track.
           </p>
         ) : (
-          <ul className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-3xl border bg-line lg:grid-cols-[repeat(2,minmax(0,1fr))]">
+          <ul className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
             {todos.map(({ todo, list }) => {
               const { icon: Icon, urgent, say, button, href } = LINES[todo];
               const to = href ?? (list.length === 1 ? `/clients/${list[0].id}` : undefined);
               const line = (
                 <>
-                  <Icon className={cn("size-6 shrink-0", urgent ? "text-brand" : "text-amber")} aria-hidden />
+                  <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", urgent ? "bg-brand text-white" : "bg-amber-wash text-amber")}>
+                    <Icon className="size-5.5" aria-hidden />
+                  </span>
                   <span className="min-w-0 flex-1 leading-snug">
-                    <span className={cn("block text-[17px] font-semibold", urgent && "text-brand-deep")}>{say(list)}</span>
+                    <span className={"block text-[17px] font-semibold"}>{say(list)}</span>
                     <span className="block truncate text-[15px] text-ink-soft">{names(list)}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1 text-[15px] font-semibold">
-                    <span className="max-sm:sr-only">{button}</span> <ChevronRight className="size-5 text-ink-faint" aria-hidden />
+                    <span className="max-sm:sr-only">{button}</span> <ChevronRight className="size-5 text-ink-faint transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
                   </span>
                 </>
               );
-              const style = "flex min-h-18 w-full items-center gap-3.5 px-4 py-3 text-left hover:bg-sunken focus-visible:-outline-offset-2 sm:px-5";
+              const style = "card group flex min-h-18 w-full items-center gap-3.5 px-4 py-3 text-left transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0 active:scale-[0.99]";
               return (
-                <li key={todo} className="bg-surface lg:last:odd:col-span-2">
+                <li key={todo} className="lg:last:odd:col-span-2">
                   {to ? (
                     <Link href={to} className={style}>
                       {line}
@@ -167,33 +188,38 @@ export function Dashboard({ clients, now, at }: { clients: Overview[]; now: stri
           </div>
         </div>
         {!shown.length ? (
-          <p className="rounded-3xl border bg-surface p-8 text-center text-ink-soft">No clients match.</p>
+          <p className="card p-8 text-center text-ink-soft">No clients match.</p>
         ) : (
-          <div className="lg:rounded-3xl lg:border lg:bg-surface">
+          <div className="lg:card">
             <div aria-hidden className={cn("hidden gap-x-4 px-5 py-3 text-sm font-medium text-ink-faint lg:grid", row)}>
-              {["Client", "Content", "Waiting", "Late", "Month ends", "Payment", "Last updated"].map((name) => (
+              {["Client", "Content", "Waiting", "Late", "Month ends", "Payment"].map((name) => (
                 <span key={name}>{name}</span>
               ))}
             </div>
-            <ul className="space-y-3 lg:space-y-0">
+            <ul className="stagger space-y-3 lg:space-y-0">
               {/* Rows off the screen are not drawn until needed, which keeps long lists quick on phones. */}
               {shown.map((client) => (
-                <li key={client.id} className="[content-visibility:auto] [contain-intrinsic-size:auto_15rem] lg:[contain-intrinsic-size:auto_4.75rem] max-lg:rounded-2xl max-lg:border max-lg:bg-surface lg:border-t">
+                <li key={client.id} className="[content-visibility:auto] [contain-intrinsic-size:auto_15rem] lg:[contain-intrinsic-size:auto_4.75rem] max-lg:card lg:border-t">
                   <Link
                     href={`/clients/${client.id}`}
                     prefetch={false}
-                    className={cn("grid grid-cols-2 items-center gap-x-4 gap-y-3 rounded-2xl p-4 hover:bg-sunken focus-visible:-outline-offset-2 sm:grid-cols-3 lg:rounded-none lg:px-5 lg:py-3", row)}
+                    className={cn("grid grid-cols-2 items-center gap-x-4 gap-y-3 rounded-2xl p-4 transition-colors hover:bg-sunken focus-visible:-outline-offset-2 sm:grid-cols-3 lg:rounded-none lg:px-5 lg:py-3", row)}
                   >
                     <span className="col-span-full flex min-w-0 items-center gap-3 lg:col-span-1">
                       <ClientLogo name={client.name} logo={client.logo} />
-                      <span className="min-w-0 truncate text-[17px] font-semibold">{client.name}</span>
+                      <span className="min-w-0 leading-snug">
+                        <span className="block truncate text-[17px] font-semibold">{client.name}</span>
+                        <span className="block truncate text-sm text-ink-faint">
+                          {client.touched ? `Updated ${ago(client.touched.at, time)} by ${client.touched.by}` : "Not updated yet"}
+                        </span>
+                      </span>
                     </span>
                     <Cell label="Content">
                       {client.cycle ? (
                         <>
                           <strong className="font-semibold">{client.cycle.posted}</strong> of {client.cycle.total} posted
                           <span aria-hidden className="mt-1 block h-1.5 max-w-32 overflow-hidden rounded-full bg-line">
-                            <span className="block h-full rounded-full bg-green" style={{ width: `${client.cycle.total ? (client.cycle.posted / client.cycle.total) * 100 : 0}%` }} />
+                            <span className="meter bg-green" style={{ width: `${client.cycle.total ? (client.cycle.posted / client.cycle.total) * 100 : 0}%` }} />
                           </span>
                         </>
                       ) : (
@@ -210,16 +236,6 @@ export function Dashboard({ clients, now, at }: { clients: Overview[]; now: stri
                     <Cell label="Payment">
                       {client.pay ? <PayBadge status={client.pay} /> : "None"}
                       {client.due > 0 && <span className="mt-0.5 block text-[15px] tabular-nums">{formatMoney(client.due)} due</span>}
-                    </Cell>
-                    <Cell label="Last updated">
-                      {client.touched ? (
-                        <>
-                          {ago(client.touched.at, time)}
-                          <span className="block truncate text-[15px] text-ink-faint">by {client.touched.by}</span>
-                        </>
-                      ) : (
-                        <span className="text-ink-faint">Not yet</span>
-                      )}
                     </Cell>
                     <ChevronRight className="hidden size-5 text-ink-faint lg:block" aria-hidden />
                   </Link>

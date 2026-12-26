@@ -8,13 +8,13 @@ export function Brand({ className, light }: { className?: string; light?: boolea
         aria-hidden
         className={cn(
           "grid size-9 place-items-center rounded-[10px] text-xl leading-none font-extrabold",
-          light ? "bg-white text-brand" : "bg-brand text-white",
+          "bg-brand text-white",
         )}
       >
         B
       </span>
       <span className="text-lg leading-none font-bold">
-        BrandsWay <span className={light ? "font-normal" : "font-normal text-ink-soft"}>Schedule</span>
+        BrandsWay <span className={light ? "font-normal text-wine-text" : "font-normal text-ink-soft"}>Schedule</span>
       </span>
     </span>
   );

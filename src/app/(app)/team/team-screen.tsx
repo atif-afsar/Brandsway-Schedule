@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { Avatar, roleNames } from "@/components/app/person";
 import { Button } from "@/components/ui/button";
+import { Choices } from "@/components/ui/choices";
 import { Dialog } from "@/components/ui/dialog";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { api, messageOf } from "@/lib/api";
@@ -98,18 +99,7 @@ export function TeamScreen({ team, me }: { team: TeamMember[]; me: string }) {
       />
 
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div role="group" aria-label="Show" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
-          {(Object.keys(VIEWS) as View[]).map((key) => (
-            <button
-              key={key}
-              aria-pressed={view === key}
-              onClick={() => setView(key)}
-              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 font-medium text-ink-soft transition-colors hover:bg-ink/6 aria-pressed:bg-ink aria-pressed:text-white"
-            >
-              {VIEWS[key]} <span className="tabular-nums opacity-85">{count(key)}</span>
-            </button>
-          ))}
-        </div>
+        <Choices label="Show" value={view} onPick={setView} options={(Object.keys(VIEWS) as View[]).map((key) => ({ key, name: VIEWS[key], count: count(key) }))} />
         <label className="relative block md:w-72">
           <span className="sr-only">Search the team</span>
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink-faint" aria-hidden />
@@ -123,7 +113,7 @@ export function TeamScreen({ team, me }: { team: TeamMember[]; me: string }) {
         </label>
       </div>
 
-      <div className="rounded-3xl border bg-surface">
+      <div className="card">
         {shown.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <p className="text-lg font-semibold">No one matches</p>
@@ -133,7 +123,7 @@ export function TeamScreen({ team, me }: { team: TeamMember[]; me: string }) {
             </Button>
           </div>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="stagger divide-y divide-line">
             {shown.map((person) => (
               <li
                 key={person.id}

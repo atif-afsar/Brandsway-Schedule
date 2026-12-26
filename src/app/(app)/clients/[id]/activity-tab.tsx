@@ -113,9 +113,9 @@ function describe({ action, old, new: next }: ActivityEntry): { title: string; l
 }
 
 export function ActivityTab({ entries }: { entries: ActivityEntry[] }) {
-  if (!entries.length) return <p className="rounded-3xl border bg-surface p-8 text-ink-soft">No changes yet.</p>;
+  if (!entries.length) return <p className="card p-8 text-ink-soft">No changes yet.</p>;
   return (
-    <ol className="divide-y divide-line rounded-3xl border bg-surface">
+    <ol className="divide-y divide-line card">
       {entries.map((entry) => {
         const { title, lines } = describe(entry);
         return (

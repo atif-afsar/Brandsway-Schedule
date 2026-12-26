@@ -45,7 +45,7 @@ export function SheetView({ posts, from, to, clientId, canAdd, now, people, acti
 
   if (!days.length)
     return (
-      <div className="rounded-3xl border bg-surface px-6 py-14 text-center">
+      <div className="card px-6 py-14 text-center">
         <h2 className="text-xl font-bold">Nothing planned in this month</h2>
         <p className="mt-1 text-ink-soft">This client has no days here. Use the arrows to open another month.</p>
       </div>
@@ -58,17 +58,17 @@ export function SheetView({ posts, from, to, clientId, canAdd, now, people, acti
         ))}
       </datalist>
 
-      <div className="overflow-hidden rounded-3xl border bg-surface max-xl:hidden">
+      <div className="card overflow-clip max-xl:hidden">
         <table className="w-full table-fixed">
           <thead>
-            <tr className="bg-sunken text-left text-sm text-ink-soft [&_th]:h-11 [&_th]:px-2 [&_th]:font-semibold">
+            <tr className="text-left text-sm text-ink-soft [&_th]:sticky [&_th]:top-0 [&_th]:z-1 [&_th]:h-11 [&_th]:bg-sunken [&_th]:px-2 [&_th]:font-semibold [&_th]:shadow-[inset_0_-1px_var(--color-line)]">
               <th className="w-28 pl-5!">Day</th>
               <th className="w-20">Date</th>
               <th className="w-30">Post type</th>
               <th>Content</th>
               <th className="w-28">Post link</th>
               <th className="w-32">Created by</th>
-              <th className="w-44">Posted</th>
+              <th className="w-42">Posted</th>
               <th className="w-12">
                 <span className="sr-only">Open</span>
               </th>
@@ -89,13 +89,13 @@ export function SheetView({ posts, from, to, clientId, canAdd, now, people, acti
               );
               if (!own.length)
                 return (
-                  <tr key={date} className={cn("h-11 border-t border-line", sunday ? "border-ink bg-ink text-white" : "text-ink-soft")}>
+                  <tr key={date} className={cn("h-11 border-t border-line", sunday ? "border-wine bg-wine text-white" : "text-ink-soft")}>
                     {day}
                     <td colSpan={6}>{sunday ? <span className="px-2">Holiday</span> : add(date)}</td>
                   </tr>
                 );
               return own.map((post, index) => (
-                <tr key={post.id} className={cn("border-t border-line align-top", post.status === "cancelled" && "text-ink-faint")}>
+                <tr key={post.id} className={cn("border-t border-line align-top transition-colors hover:bg-sunken", date === now && "bg-brand-wash/50", post.status === "cancelled" && "text-ink-faint")}>
                   {index === 0 && day}
                   <td>
                     <TypeSelect {...row(post)} />
@@ -122,9 +122,9 @@ export function SheetView({ posts, from, to, clientId, canAdd, now, people, acti
         </table>
       </div>
 
-      <ul className="overflow-hidden rounded-2xl border bg-surface xl:hidden">
+      <ul className="overflow-hidden card xl:hidden">
         {days.map(({ date, posts: own, sunday }) => (
-          <li key={date} className={cn("flex gap-1 border-t border-line first:border-t-0", !own.length && sunday && "border-ink bg-ink text-white")}>
+          <li key={date} className={cn("flex gap-1 border-t border-line first:border-t-0", !own.length && sunday && "border-wine bg-wine text-white")}>
             <p className={cn("w-15 shrink-0 py-2.5 pl-3 text-[15px] leading-tight", !own.length && !sunday && "text-ink-soft")}>
               <span className="block font-bold">{shortDay(date)}</span>
               {dayName(date).slice(0, 3)}
@@ -166,7 +166,7 @@ function TypeSelect({ post, actions, className }: Cell & { className?: string })
         const type = event.target.value as PostType;
         actions.change(post, { type }, { type });
       }}
-      className={cn(cellInput, "h-11 w-full cursor-pointer px-1.5", className)}
+      className={cn(cellInput, "h-11 w-full cursor-pointer px-2", className)}
     >
       {POST_TYPES.map((type) => (
         <option key={type} value={type}>
@@ -249,7 +249,7 @@ function Posted({ post, actions, now, word }: Cell & { now: string; word?: boole
   return (
     <div className="flex min-h-11 items-center gap-1">
       <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 px-2">
-        <input type="checkbox" checked={posted} onChange={(event) => actions.tick(post, event.target.checked)} aria-label={`Posted: ${titleOf(post)}`} className="size-5.5 shrink-0 accent-green" />
+        <input type="checkbox" checked={posted} onChange={(event) => actions.tick(post, event.target.checked)} aria-label={`Posted: ${titleOf(post)}`} className="size-5.5 shrink-0 [--tick:var(--color-green)]" />
         {(word || posted) && <span aria-hidden className={posted ? "font-medium text-green" : "text-ink-soft"}>Posted</span>}
       </label>
       {post.status === "idea" || posted ? flagOf(post, now) === "late" && <Flag post={post} now={now} /> : post.status === "cancelled" ? !word && <span>Not posted</span> : <StatusBadge status={post.status} />}
@@ -279,7 +279,7 @@ function AddPost({ date, clientId }: { date: string; clientId: string }) {
     setBusy(false);
   }
   return (
-    <select value="" disabled={busy} aria-label={`Add a post on ${dayName(date)}`} onChange={(event) => void make(event.target.value)} className={cn(cellInput, "h-11 w-28 cursor-pointer px-1.5 text-ink-faint")}>
+    <select value="" disabled={busy} aria-label={`Add a post on ${dayName(date)}`} onChange={(event) => void make(event.target.value)} className={cn(cellInput, "h-11 w-28 cursor-pointer px-2 text-ink-faint")}>
       <option value="">{busy ? "Adding" : "Add"}</option>
       {POST_TYPES.map((type) => (
         <option key={type} value={type}>

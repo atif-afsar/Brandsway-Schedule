@@ -9,8 +9,13 @@ export async function signIn(page: Page, person: string, password = DEMO_PASSWOR
 }
 export const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { level: 1, name });
 
+/** Waits until nothing is sliding, growing or fading. Endless ones, such as a loading sign, do not count. */
+export const settled = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getTiming().iterations === Infinity));
+
 /** Every screen must fit its width and give fingers enough room. */
 export async function checkLayout(page: Page) {
+  await settled(page);
   // Elements marked data-compact grow only on touch screens.
   const report = await page.evaluate((width) => {
     const small = [...document.querySelectorAll<HTMLElement>("button, a[href], input:not([type=checkbox]):not([type=radio]):not([type=hidden]), [role=menuitem]")]
